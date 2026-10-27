@@ -7,7 +7,6 @@ export type AdmissionMethod = 'THPT' | 'APTITUDE' | 'COMBINED';
 export const admissionMethods = [
   { id: 'THPT' as const, number: '01', title: 'Điểm thi THPT', subtitle: 'Tổ hợp môn & điểm ưu tiên', ready: true },
   { id: 'APTITUDE' as const, number: '02', title: 'Đánh giá năng lực', subtitle: 'Quy đổi theo trường / năm', ready: true },
-  { id: 'COMBINED' as const, number: '03', title: 'Xét tuyển kết hợp', subtitle: 'Học bạ & IELTS Academic', ready: true },
 ];
 
 export function AdmissionMethodPreview({ method }: { method: Exclude<AdmissionMethod, 'THPT'> }) {
@@ -60,8 +59,8 @@ export function AdmissionMethodPreview({ method }: { method: Exclude<AdmissionMe
       </fieldset>
       {error && <p role="alert" className="notice notice-error">{error}</p>}
     </form>
-    <aside className="preview-explanation"><span className="preview-badge">CÔNG THỨC CÓ NGUỒN · 2026</span><h2>Mỗi kết quả.<br />Có cách tính rõ ràng.</h2><p>Đang hỗ trợ một số nhóm chương trình Ngoại thương. Công thức của Bách khoa, ĐH Công nghệ và Kinh tế Quốc dân sẽ được bổ sung riêng sau khi đối chiếu đủ quy định.</p>
-      {result ? <div className="school-score-result" role="status"><p>Điểm theo công thức đã chọn</p><strong className="school-score-total">{result.totalScore.toFixed(2)}<small>/{result.policy.scale}</small></strong><p>{result.declaredRequirementsMet ? 'Đạt các điều kiện đã kiểm tra theo thông tin tự khai.' : 'Có điều kiện chưa đạt. Điểm cao không thay thế điều kiện nộp hồ sơ.'}</p><h3>Cách tính của bạn</h3><ol>{result.steps.map(step => <li key={step}>{step}</li>)}</ol><h3>Kiểm tra điều kiện</h3><ul>{result.checks.map(check => <li key={check.label}><span aria-label={check.passed ? 'Đạt' : 'Chưa đạt'}>{check.passed ? '✓' : '○'}</span> {check.label}</li>)}</ul>{result.notes.map(note => <p className="text-sm" key={note}>{note}</p>)}<p className="text-sm">Phiên bản {result.policy.version}</p></div> : <div className="preview-info"><Info size={18} /><p>Hãy nhập điểm để xem từng bước quy đổi và điều kiện. Chưa có lịch sử tương thích cho từng mã ngành ở hai phương thức này nên chưa đánh giá cơ hội.</p></div>}
+    <aside className="preview-explanation"><span className="preview-badge">CÔNG THỨC CÓ NGUỒN · 2026</span><h2>Mỗi kết quả.<br />Có cách tính rõ ràng.</h2><p>Chọn nhóm chương trình Ngoại thương và nhập điểm kỳ thi tương ứng để quy đổi điểm.</p>
+      {result ? <div className="school-score-result" role="status"><p>Điểm theo công thức đã chọn</p><strong className="school-score-total">{result.totalScore.toFixed(2)}<small>/{result.policy.scale}</small></strong><p>{result.declaredRequirementsMet ? 'Đạt các điều kiện đã kiểm tra theo thông tin tự khai.' : 'Có điều kiện chưa đạt. Điểm cao không thay thế điều kiện nộp hồ sơ.'}</p><h3>Cách tính của bạn</h3><ol>{result.steps.map(step => <li key={step}>{step}</li>)}</ol><h3>Kiểm tra điều kiện</h3><ul>{result.checks.map(check => <li key={check.label}><span aria-label={check.passed ? 'Đạt' : 'Chưa đạt'}>{check.passed ? '✓' : '○'}</span> {check.label}</li>)}</ul><p className="text-sm">Kết quả chưa bao gồm điểm thưởng. Hãy kiểm tra yêu cầu hồ sơ và điểm chuẩn của chương trình tại website của trường.</p></div> : <div className="preview-info"><Info size={18} /><p>Nhập điểm để xem kết quả quy đổi và các điều kiện cần đáp ứng. Kết quả quy đổi không bảo đảm trúng tuyển.</p></div>}
       {policy && <a className="subtle-link" href={policy.sourceUrl} target="_blank" rel="noopener noreferrer">Đọc quy định tuyển sinh của trường ↗</a>}
     </aside>
   </section>;

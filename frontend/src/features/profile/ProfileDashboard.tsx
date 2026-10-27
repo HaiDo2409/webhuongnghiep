@@ -1,6 +1,8 @@
+import { StudentClassMembership } from '@/features/classrooms/StudentClassMembership';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { educationLevels, type EducationLevel } from '@/services/education';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
 import { guidance, errorMessage, setActiveResult, clearActiveResult, subjectLabels, type QuizResult, type StudentProfile, type ProfileResponse } from '@/services/guidance';
@@ -11,7 +13,7 @@ function groupName(code: string) { return HOLLAND_LABELS[code as HollandType]?.n
 export function ProfileDashboard() {
   const auth = useAuth();
   const [history, setHistory] = useState<QuizResult[]>([]);
-  const [profile, setProfile] = useState<StudentProfile>({ schoolName: '', grade: '', targetYear: new Date().getFullYear(), scores: {} });
+  const [profile, setProfile] = useState<StudentProfile>({ schoolName: '', educationLevel: '', grade: '', targetYear: new Date().getFullYear(), scores: {} });
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -24,7 +26,7 @@ export function ProfileDashboard() {
     async function load() {
       await api.post('/api/me/quiz-results/claim');
       const [h, p] = await Promise.all([guidance.history(), api.get<ProfileResponse>('/api/me/profile')]);
-      if (live) { setHistory(h); setProfile(old => ({ ...old, ...p.data.data })); setRevision(p.data.revision); }
+      if (live) { setHistory(h); setProfile(old => ({ ...old, ...p.data.data, educationLevel: p.data.data.educationLevel && p.data.data.educationLevel in educationLevels ? p.data.data.educationLevel : '', grade: /^(?:[1-9]|1[0-2])$/.test(p.data.data.grade ?? '') ? p.data.data.grade! : '' })); setRevision(p.data.revision); }
     }
     load().catch(e => { if (live) setError(errorMessage(e)); }).finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
@@ -58,11 +60,13 @@ export function ProfileDashboard() {
     {message && <p role="status">{message}</p>}
     <form className="bg-white border rounded-2xl p-6 space-y-4" onSubmit={save}>
       <h2 className="text-xl font-semibold">Thông tin học tập</h2>
-      <div className="grid sm:grid-cols-3 gap-3"><label>Trường đang học<input className="border rounded-lg p-2 w-full" maxLength={255} value={profile.schoolName} onChange={e => setProfile(p => ({ ...p, schoolName: e.target.value }))} /></label><label>Lớp<input className="border rounded-lg p-2 w-full" maxLength={50} value={profile.grade} onChange={e => setProfile(p => ({ ...p, grade: e.target.value }))} /></label><label>Năm dự tuyển<input className="border rounded-lg p-2 w-full" type="number" required min={2000} max={2100} value={profile.targetYear} onChange={e => setProfile(p => ({ ...p, targetYear: Number(e.target.value) }))} /></label></div>
+      <div className="grid sm:grid-cols-3 gap-3"><label>Cấp học<select className="border rounded-lg p-2 w-full" value={profile.educationLevel} onChange={e => setProfile(p => ({ ...p, educationLevel: e.target.value as EducationLevel }))}><option value="">Chọn cấp học</option>{Object.entries(educationLevels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label><label>Lớp<select className="border rounded-lg p-2 w-full" value={profile.grade} onChange={e => setProfile(p => ({ ...p, grade: e.target.value }))}><option value="">Chọn lớp</option>{Array.from({length:12},(_,i) => <option key={i+1} value={String(i+1)}>Lớp {i+1}</option>)}</select></label><label>Năm dự tuyển<input className="border rounded-lg p-2 w-full" type="number" required min={2000} max={2100} value={profile.targetYear} onChange={e => setProfile(p => ({ ...p, targetYear: Number(e.target.value) }))} /></label></div>
       <div className="grid grid-cols-3 gap-3">{Object.entries(subjectLabels).map(([key, label]) => <label key={key}>{label}<input className="border rounded-lg p-2 w-full" type="number" min={0} max={10} step="0.01" value={profile.scores[key] ?? ''} onChange={e => { const value = e.target.value; setProfile(p => { const scores = { ...p.scores }; if (value === '') delete scores[key]; else scores[key] = Number(value); return { ...p, scores }; }); }} /></label>)}</div>
       <div className="flex flex-wrap gap-3 items-center"><Button disabled={busy || loading}>{busy ? 'Đang lưu…' : 'Lưu hồ sơ'}</Button><Link className="text-primary underline" to="/xet-tuyen">Tra cứu với điểm đã lưu</Link></div>
       <p className="text-sm text-muted-foreground">Sau khi lưu hồ sơ, điểm và năm dự tuyển sẽ tự điền khi bạn mở trang tra cứu.</p>
     </form>
+    {auth?.isAuthenticated && auth.user.roles.includes('STUDENT') && <StudentClassMembership/>}
+    <Link className="action-primary" to="/ket-qua">Kết quả của em · Chọn nội dung và tải PDF →</Link>
     <section className="space-y-3"><h2 className="text-2xl font-semibold">Lịch sử trắc nghiệm</h2>
       {loading && <p role="status">Đang tải hồ sơ và lịch sử…</p>}
       {!loading && !history.length && <p>Chưa có kết quả. <Link className="text-primary underline" to="/trac-nghiem">Bắt đầu làm bài</Link></p>}

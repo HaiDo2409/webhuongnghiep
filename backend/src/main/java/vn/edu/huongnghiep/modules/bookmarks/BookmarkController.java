@@ -12,8 +12,9 @@ import vn.edu.huongnghiep.modules.auth.CurrentActor;
 @RestController
 @RequestMapping("/api/me/bookmarks")
 public class BookmarkController {
-    public record Bookmark(@NotBlank @Size(max=255) String id,@Pattern(regexp="career|school") @NotNull String type,
-        @NotBlank @Size(max=255) String name,@Size(max=255) String subtitle,@Size(max=100) String tag,@Size(max=30) String color,long savedAt) {}
+    public record Bookmark(@NotBlank @Size(max=255) String id,@Pattern(regexp="career|school|program") @NotNull String type,
+        @NotBlank @Size(max=255) String name,@Size(max=255) String subtitle,@Size(max=100) String tag,@Size(max=30) String color,long savedAt,
+        @Size(max=100) String schoolCode,@Pattern(regexp="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}") String programId) {}
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
     private final CurrentActor actor;

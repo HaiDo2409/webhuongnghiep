@@ -8,7 +8,7 @@ Bổ sung cùng ngày: đã có 20 chương trình UET 2026 với điểm chuẩ
 
 | Nhánh | Đã thực hiện | Giới hạn |
 |---|---|---|
-| THPT phổ thông | Chọn tổ hợp đủ ba môn, tổng thang 30, ưu tiên 2026, lịch sử ba năm theo tổ hợp | Không suy luận hệ số/công thức riêng từ tên trường. Chưa tính giải thưởng, điều kiện phụ |
+| THPT phổ thông | Chọn tổ hợp đủ ba môn, tổng thang 30, ưu tiên 2026, mốc năm trước theo tổ hợp | Không suy luận hệ số/công thức riêng từ tên trường. Chưa tính giải thưởng, điều kiện phụ |
 | Ngoại thương 2026: ĐGNL | HSA, V-ACT thang 30; HSA, V-ACT, TSA cho nhóm tích hợp Khoa học máy tính/AI/Khoa học dữ liệu thang 40 | Chỉ nhóm chương trình hiển thị trong bộ chọn; không áp dụng mặc định cho mọi ngành |
 | Ngoại thương 2026: kết hợp | Điểm trung bình từng môn qua lớp 10–12 + IELTS Academic, thang 30 hoặc Toán hệ số 2 thang 40 | Không áp dụng cho nhóm ngôn ngữ, luật; chưa tính thưởng giải thưởng, TOEFL, SAT, ACT, ĐGNL kết hợp chứng chỉ |
 | Trường khác | Danh mục tra cứu THPT phổ thông hiện có | Chưa có bộ quy đổi riêng cho Bách khoa Hà Nội, UET, NEU. Không dùng công thức FTU cho các trường này |
@@ -27,21 +27,33 @@ Nguồn đã đối chiếu:
 3. Ưu tiên đối tượng chọn một nhóm: ƯT1 = 2; ƯT2 = 1; không thuộc diện = 0. Không cộng nhiều nhóm cùng lúc.
 4. Với tổng từ 22,5/30: ưu tiên thực = `(30 − tổng) / 7,5 × ưu tiên gốc`. Dưới ngưỡng giữ mức gốc. Thang 40 quy về thang 30 để xác định mức giảm, sau đó đổi ưu tiên về thang 40.
 5. Dùng BigDecimal, giữ độ chính xác nội bộ 12 chữ số thập phân khi chia; ưu tiên và kết quả làm tròn HALF_UP đến 2 chữ số. Giới hạn tổng ở mức tối đa của thang điểm.
-6. Kết quả THPT hiển thị riêng điểm ba môn, ưu tiên, tổng sau ưu tiên; mốc một năm cũ vẫn được ghi là đối chiếu điểm thô. Không đổi nhãn mốc mẫu thành dữ liệu đã kiểm chứng.
+6. Kết quả THPT hiển thị riêng điểm ba môn, ưu tiên, tổng sau ưu tiên; so sánh dùng tổng điểm hiện được hỗ trợ với mốc năm trước đã xác minh. Không đổi nhãn mốc mẫu thành dữ liệu đã kiểm chứng.
 
 Ưu tiên 2026 không tự áp dụng cho năm khác. Đây là điểm theo công thức phổ thông, không phải kết luận điểm xét tuyển cuối cùng cho mọi trường.
 
-### Mốc xu hướng ba năm
+### Công thức bổ sung theo workbook (local 24/10/2026)
 
-Với dự tuyển 2026, chỉ lấy 2025, 2024, 2023 đúng chương trình và tổ hợp. Admin phải xác nhận từng dòng đã kiểm tra nguồn và có thể so sánh: cùng cơ sở, mã chương trình, phương thức THPT, thang 30, không hệ số. Mọi dòng thiếu xác nhận đều bị loại.
+`ThptScoringPlan` nhận diện công thức đầy đủ, tạo cấu hình tính khi đọc DTO; không viết lại JSON gốc, khóa, revision, nguồn/cờ xác minh hoặc lịch sử đã lưu. Cấu hình phương thức/thang/công thức khác đã khai báo không bị ghi đè. Các công thức hỗ trợ thêm:
+- D01 và “Toán + Văn + Tiếng Anh”: tổng ba môn thang 30.
+- BAV: `(Toán × 2 + Văn + Anh) × 3/4` hoặc `(Văn × 2 + Toán + Anh) × 3/4`, thang 30.
+- AJC: `Văn × 2 + Toán + Anh`, thang 40.
+- “Văn + Sử + Tiếng Anh”: D14, thang 30. Chỉ suy thang từ công thức cho mốc của năm chương trình đang dùng; không áp công thức hiện tại lên năm cũ thiếu thang (dữ liệu có mốc >30).
 
-`Est = 0,5 × điểm 2025 + 0,3 × điểm 2024 + 0,2 × điểm 2023`.
+Thiếu môn không thay bằng 0. “Toán, Ngoại ngữ × 2”/“Văn, Ngoại ngữ × 2” thiếu môn/phép chuẩn hóa vẫn để sau, cùng các tổ hợp cần năng khiếu/ngoại ngữ chưa nhập. Điểm ưu tiên dùng thang thực (30 hoặc 40); giữ độ chính xác phép tính trước khi làm tròn tổng cuối. API trả `scoreScale` và `estimate.scale`; thanh hiển thị đúng thang, không chặn điểm học sinh ở 30.
 
-- Chênh nhỏ hơn −0,50: thấp hơn mốc.
-- Chênh từ −0,50 đến +0,50: gần mốc, bao gồm hai biên.
-- Chênh lớn hơn +0,50: cao hơn mốc.
+Đối chiếu công thức có hệ số dùng mốc workbook đúng năm, THPT và đúng thang; không dùng lịch sử cũ chỉ có tổng ba môn vì chưa nhận diện công thức hệ số. Các mốc thang 40 không bị ép về 30. Sắp xếp điểm/chênh lệch quy về cùng đơn vị thang 30 để so thứ hạng, trong khi số hiển thị vẫn giữ thang gốc. Ngưỡng nhãn thang 40 dùng tương đương của −0,5/+1 trên thang 30. Phiên bản lượt gợi ý mới `thpt-weighted-input-v7`. Không sinh % đỗ.
 
-Đây là **quy ước tư vấn**, không phải mô hình xác suất và không bảo đảm trúng tuyển. Không tạo các số 40%, 75%, 90% từ chênh điểm. Thiếu một năm thì trả trạng thái thiếu dữ liệu, không nội suy, chia lại trọng số hay lấy điểm của năm 2026 làm lịch sử dự báo cho chính 2026. Không so sánh lịch sử THPT với ĐGNL/học bạ.
+### Đối chiếu theo năm điểm chuẩn (mã nguồn local 24/10/2026)
+
+Trang THPT bỏ ô nhập năm tuyển sinh, tự dùng năm mới nhất có chương trình công khai của trường đang hoạt động. Bộ lọc kết quả “Năm điểm chuẩn đối chiếu” gồm 2026/2025/2024, truyền `page.referenceYear`; chọn 2025 đối chiếu đúng mốc 2025, không dùng 2024 hay trung bình. Nếu thiếu mốc hợp lệ, hiển thị thiếu dữ liệu và xếp sau khi sắp xếp theo điểm.
+
+Theo xác nhận của chủ dữ liệu ngày 24/10, đối chiếu theo năm dùng dữ liệu đã nhập mà không bắt buộc URL nguồn hoặc cờ verified/benchmarkVerified. Không tự bật các cờ xác minh hay sửa nguồn đã lưu. Vẫn yêu cầu đúng chương trình/tổ hợp, phương thức THPT, công thức không hệ số và thang 30; loại dòng trùng năm/tổ hợp, dữ liệu thiếu/sai thang. Mốc hiện tại qua ThptComparisonPolicy; mốc năm cũ có thể lấy trực tiếp từ workbook.cutoffs khi không có dòng lịch sử cùng năm/tổ hợp. Dòng lịch sử đã có nhưng không tương thích không được thay bằng workbook. Không bù mốc thiếu bằng 0 hay suy đoán tương thích từ điểm dưới 30.
+
+Chênh lệch = tổng điểm đang hỗ trợ − mốc đúng năm (hai chữ số). Dưới −0,5: “Cần cân nhắc”; từ −0,5 đến dưới +1: “Gần mốc tham khảo”; từ +1: “Có lợi thế về điểm”. Khoảng +0,5 đến dưới +1 vẫn thuộc nhóm giữa để không bỏ sót. Không dùng % đỗ. Bỏ khung đỏ lớn; điểm trình bày bằng thanh và biểu tượng, lịch sử/nguồn bấm mở. Không hiện thông báo thiếu nguồn, chưa xác minh hay chưa hỗ trợ trong thẻ học sinh; bỏ checkbox lọc nguồn của trang tra điểm. Chú thích thang 40 giữ ngắn gọn.
+
+BENCHMARK xếp chênh lệch giảm dần; INTEREST xếp Holland; BALANCED cộng thứ hạng hai yếu tố với trọng số bằng nhau, đồng hạng cho giá trị bằng nhau. Thiếu một trong hai dữ liệu xếp sau trong BALANCED. Sắp xếp trước phân trang và tính lại khi đổi năm. API không truyền `referenceYear` vẫn giữ trung bình lịch sử để tương thích; `estimate` mốc năm trước còn giữ cho luồng cũ. Phiên bản lưu lượt mới: `thpt-selected-year-input-v6`.
+
+Giao diện thanh điểm 24/10: bỏ khối tổng điểm lớn và các dòng chênh lệch/cách đối chiếu lặp lại. Hai biểu tượng tòa nhà/hình người và số điểm thay nhãn dài; dấu mốc đặt đúng tỷ lệ trên thanh 0–30, lệch dọc để không che nhau khi trùng điểm. Giữ năm tốt nghiệp cho quy tắc ưu tiên. Số điểm học sinh vẫn hiện khi đã tính được; dấu mốc trên thanh chỉ đặt khi API xác nhận đối chiếu tương thích. Mốc THPT gốc thang 40 dùng thanh 0–40 kèm chú thích nhỏ, không quy đổi điểm học sinh từ thang 30 hoặc gán mức cơ hội. Thiếu thang/mốc hợp lệ không vẽ mốc giả; nguồn lịch sử nằm trong phần mở chi tiết.
 
 Lịch sử lưu trong `programs.benchmark_history` (JSONB), bổ sung bằng migration V5; không xóa dữ liệu trước đó. Khi admin đổi trường, ngành, mã, năm dự tuyển hoặc tổ hợp, toàn bộ xác nhận tương thích cũ bị tắt để rà soát lại. Cập nhật có kiểm tra revision, ghi audit, chỉ admin được thực hiện.
 
@@ -92,7 +104,7 @@ Các bộ tính là lớp Java độc lập với HTTP/database, được unit t
 
 ### Kiểm tra đã thực hiện
 
-- Unit test: biên ưu tiên 22,49/22,50/27/30; hạn ưu tiên khu vực; thang 40; trọng số lịch sử và biên ±0,50; loại dữ liệu thiếu/chưa xác minh/khác tổ hợp; công thức HSA/V-ACT/TSA; sai năm/thang; IELTS và điểm học bạ thiếu.
+- Unit test: biên ưu tiên 22,49/22,50/27/30; hạn ưu tiên khu vực; thang 40; trung bình lịch sử và biên ±0,50; loại dữ liệu thiếu/chưa xác minh/khác tổ hợp; công thức HSA/V-ACT/TSA; sai năm/thang; IELTS và điểm học bạ thiếu.
 - Integration test trên PostgreSQL riêng `huongnghiep_test`: migration V5, lưu/đọc lịch sử, revision cũ bị từ chối, quyền admin/student/khách và CSRF, tra cứu dùng lịch sử thật trong transaction, lưu snapshot quy tắc khi đăng nhập. Các dữ liệu kiểm thử nghiệp vụ được rollback, không đưa điểm chuẩn giả vào database sử dụng.
 - Trình duyệt: tra cứu THPT 27 + KV1 → 27,30; HSA 125 → 28,50; học bạ Toán/Lý trung bình 9 + IELTS 6,5 → 26,50; kiểm tra biểu mẫu lịch sử admin và kết quả trên viewport 390 × 844, không tràn ngang.
 - Frontend build TypeScript/Vite. Các cảnh báo chunk editor lớn có sẵn chưa được xử lý trong phạm vi tính điểm.

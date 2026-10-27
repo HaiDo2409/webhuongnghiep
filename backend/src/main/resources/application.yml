@@ -27,6 +27,7 @@ spring:
       max-file-size: 2MB
       max-request-size: 2MB
 app:
+  google-enabled: ${GOOGLE_ENABLED:false}
   frontend-origin: ${APP_ORIGIN:http://localhost:5173}
   seed-enabled: ${SEED_ENABLED:false}
   local-admin-enabled: ${LOCAL_ADMIN_ENABLED:false}

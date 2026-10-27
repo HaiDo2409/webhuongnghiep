@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 public class QuizResultEntity {
     @Id public UUID id;
     public UUID userId;
+    public UUID attemptId;
     public UUID quizVersionId;
     @JdbcTypeCode(SqlTypes.JSON) public JsonNode answers;
     @JdbcTypeCode(SqlTypes.JSON) public JsonNode scores;

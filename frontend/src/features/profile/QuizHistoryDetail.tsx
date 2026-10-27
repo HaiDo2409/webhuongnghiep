@@ -10,8 +10,11 @@ export function QuizHistoryDetail() {
   const [error, setError] = useState('');
   useEffect(() => {
     let live = true;
-    setResult(null); setError('');
-    if (id) guidance.result(id).then(data => { if (live) setResult(data); }).catch(e => { if (live) setError(errorMessage(e)); });
+    async function load() {
+      setResult(null); setError('');
+      if (id) try { const data = await guidance.result(id); if (live) setResult(data); } catch (e) { if (live) setError(errorMessage(e)); }
+    }
+    void load();
     return () => { live = false; };
   }, [id]);
   if (error) return <main className="page-width py-12"><p role="alert">{error}</p><Link className="action-secondary mt-5" to="/dashboard">Về lịch sử trắc nghiệm</Link></main>;

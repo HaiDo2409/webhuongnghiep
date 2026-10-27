@@ -22,8 +22,8 @@ class ApiSecurityTest {
     @MockitoBean CurrentActor actor;
     @MockitoBean LocalUserDetailsService localUsers;
     @MockitoBean ProgramService programs;
-    @Test void onlyPasswordAuthenticationIsAdvertised() throws Exception {
-        mvc.perform(get("/api/auth/config")).andExpect(status().isOk()).andExpect(jsonPath("$.passwordEnabled").value(true)).andExpect(jsonPath("$.googleEnabled").doesNotExist());
+    @Test void googleLoginIsDisabledUntilConfigured() throws Exception {
+        mvc.perform(get("/api/auth/config")).andExpect(status().isOk()).andExpect(jsonPath("$.passwordEnabled").value(true)).andExpect(jsonPath("$.googleEnabled").value(false));
     }
     @Test void anonymousCannotReadAdminEndpoints() throws Exception {
         mvc.perform(get("/api/admin/programs")).andExpect(status().isUnauthorized());verifyNoInteractions(programs);

@@ -15,9 +15,9 @@ public class AdminController {
     private final AuditLogRepository logs;
     private final AuditService audit;
     public AdminController(CurrentActor actor,UserRepository users,AuditLogRepository logs,AuditService audit) {this.actor=actor;this.users=users;this.logs=logs;this.audit=audit;}
-    private Map<String,Object> dto(UserEntity u) {return Map.of("id",u.id,"displayName",u.displayName,"email",u.email,"role",u.role,"active",u.active);}
+    private Map<String,Object> dto(UserEntity u) {return Map.of("id",u.id,"displayName",u.displayName,"username",Objects.toString(u.localUsername,""),"email",u.email,"role",u.role,"active",u.active);}
     @GetMapping("/users") Object users() {actor.admin();return users.findAll().stream().map(this::dto).toList();}
-    public record AccessRequest(@NotNull @Pattern(regexp="STUDENT|ADMIN") String role,boolean active) {}
+    public record AccessRequest(@NotNull @Pattern(regexp="STUDENT|TEACHER|ADMIN") String role,boolean active) {}
     @PutMapping("/users/{id}/access") @Transactional
     Object access(@PathVariable UUID id,@Valid @RequestBody AccessRequest r) {
         var admin=actor.admin();if(admin.id.equals(id)) throw ApiException.invalid("Không thể tự đổi quyền hoặc tự khóa tài khoản quản trị.");

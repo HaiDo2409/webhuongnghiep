@@ -18,6 +18,8 @@ public class CurrentActor {
         UserEntity user;
         if(authentication.getPrincipal() instanceof UserDetails local) {
             user=users.findById(UUID.fromString(local.getUsername())).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED,"Tài khoản không tồn tại."));
+        } else if(authentication.getPrincipal() instanceof org.springframework.security.oauth2.core.oidc.user.OidcUser google) {
+            user=users.findApprovedGoogleUser(google.getSubject()).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN,"Email Google chưa được duyệt hoặc đã bị thu hồi quyền truy cập."));
         } else return null;
         if (!user.active) throw new ApiException(HttpStatus.FORBIDDEN, "Tài khoản đã bị khóa.");
         return user;

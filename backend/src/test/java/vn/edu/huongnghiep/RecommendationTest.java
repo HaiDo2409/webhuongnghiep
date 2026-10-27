@@ -80,4 +80,39 @@ class RecommendationTest {
         verify(programs).recommendationDetails(ids);verify(history).historyFor(ids);verify(programs,never()).list(false);
         verifyNoInteractions(runs);
     }
+    @Test void selectedYearChangesGlobalSortBeforePagination() {
+        var details=mapper.createObjectNode().put("calculationSupported",true);
+        var source=List.of(program("A","I"),program("B","R"));
+        var candidates=source.stream().map(p->new ProgramService.ProgramDto(p.id(),p.school(),p.shortName(),p.major(),p.majorCode(),p.admissionYear(),p.subjectGroups(),p.hollandProfile(),p.benchmark(),p.benchmarkYear(),p.sourceUrl(),p.verified(),p.published(),p.revision(),details,null,null)).toList();
+        when(programs.recommendationCandidates(2026)).thenReturn(candidates);
+        when(history.historyFor(anyCollection())).thenReturn(Map.of(
+            source.get(0).id(),List.of(new BenchmarkHistoryService.Point("A00",2025,new BigDecimal("20"),"https://example.edu.vn/2025",true,true),new BenchmarkHistoryService.Point("A00",2024,new BigDecimal("28"),"https://example.edu.vn/2024",true,true)),
+            source.get(1).id(),List.of(new BenchmarkHistoryService.Point("A00",2025,new BigDecimal("25"),"https://example.edu.vn/2025",true,true),new BenchmarkHistoryService.Point("A00",2024,new BigDecimal("18"),"https://example.edu.vn/2024",true,true))));
+        for(int year:List.of(2025,2024)) {
+            var response=service.recommend(new RecommendationService.Request(2026,RecommendationService.Mode.BENCHMARK,null,scores,null,new RecommendationService.Page(0,1,null,false,null,year)),new MockHttpSession());
+            assertThat(response.items()).hasSize(1);
+            assertThat(response.items().getFirst().program().id()).isEqualTo(source.get(year==2025?0:1).id());
+            assertThat(response.items().getFirst().estimate().points()).extracting(BenchmarkHistoryService.Point::year).containsExactly(year);
+        }
+    }
+    @Test void historicalAndBalancedSortApplyBeforePaginationAndPutMissingDataLast() {
+        var lowFit=program("Điểm cao hơn","R");var highFit=program("Sở thích gần hơn","I");var missing=program("Thiếu mốc","I");
+        var details=mapper.createObjectNode().put("calculationSupported",true);
+        var candidates=List.of(lowFit,highFit,missing).stream().map(p->new ProgramService.ProgramDto(p.id(),p.school(),p.shortName(),p.major(),p.majorCode(),p.admissionYear(),p.subjectGroups(),p.hollandProfile(),p.benchmark(),p.benchmarkYear(),p.sourceUrl(),p.verified(),p.published(),p.revision(),details,null,null)).toList();
+        when(programs.recommendationCandidates(2026)).thenReturn(candidates);
+        when(history.historyFor(anyCollection())).thenReturn(Map.of(
+            lowFit.id(),List.of(new BenchmarkHistoryService.Point("A00",2025,new BigDecimal("20"),"https://example.edu.vn/2025",true,true)),
+            highFit.id(),List.of(new BenchmarkHistoryService.Point("A00",2025,new BigDecimal("25"),"https://example.edu.vn/2025",true,true))));
+        var session=new MockHttpSession();var quiz=result("I");session.setAttribute("quiz-result-HOLLAND",quiz.id.toString());
+        var page=new RecommendationService.Page(0,1,null,false,null);
+        var byPoints=service.recommend(new RecommendationService.Request(2026,RecommendationService.Mode.BENCHMARK,quiz.id,scores,null,page),session);
+        assertThat(byPoints.total()).isEqualTo(3);assertThat(byPoints.hasMore()).isTrue();
+        assertThat(byPoints.items().getFirst().program().id()).isEqualTo(lowFit.id());
+        var byFit=service.recommend(new RecommendationService.Request(2026,RecommendationService.Mode.INTEREST,quiz.id,scores,null,page),session);
+        assertThat(byFit.items().getFirst().compatibility()).isEqualTo(100);
+        var lastPage=new RecommendationService.Page(2,1,null,false,null);
+        var combined=service.recommend(new RecommendationService.Request(2026,RecommendationService.Mode.BALANCED,quiz.id,scores,null,lastPage),session);
+        assertThat(combined.items().getFirst().program().id()).isEqualTo(missing.id());
+        assertThat(combined.items().getFirst().estimate().reference()).isNull();
+    }
 }

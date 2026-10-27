@@ -45,11 +45,18 @@ public class CareerCatalogService {
     }
     @Transactional(readOnly=true)
     public Page search(String query,String group,String stem,String skill,Integer salary,UUID quizId,int page,int size,HttpSession session) {
+        return search(query,group,stem,skill,salary,quizId,null,page,size,session);
+    }
+    @Transactional(readOnly=true)
+    public Page search(String query,String group,String stem,String skill,Integer salary,UUID quizId,UUID tagId,int page,int size,HttpSession session) {
         if(page<0 || size<1 || size>100) throw ApiException.invalid("Phân trang không hợp lệ (1–100 mục/trang).");
-        Map<String,Double> profile=profile(quizId,session);String q=searchKey(query==null?"":query);
-        var items=careers.findByPublishedTrue().stream().map(c->dto(c,profile)).filter(c->
-            (q.isBlank() || searchKey(c.path("nameVi").asText()+" "+c.path("nameEn").asText()+" "+c.path("description").asText()+" "+c.path("onetCode").asText()).contains(q))
-            && (group==null||group.isBlank()||contains(c.path("groups"),group)) && (stem==null||stem.isBlank()||contains(c.path("stemGroups"),stem))
+        Map<String,Double> profile=profile(quizId,session);
+        String rawQuery=java.text.Normalizer.normalize(query==null?"":query,java.text.Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
+        boolean accented=!rawQuery.equals(searchKey(rawQuery));String q=nameKey(rawQuery,accented);
+        Set<String> tagged=tagId==null?null:new HashSet<>(jdbc.queryForList("select ct.career_id from career_tags ct join catalog_tags t on t.id=ct.tag_id where t.id=? and t.active",String.class,tagId));
+        var items=careers.findByPublishedTrue().stream().filter(c->tagged==null||tagged.contains(c.id)).map(c->dto(c,profile)).filter(c->
+            (q.isBlank() || matchesName(c.path("nameVi").asText(),q,accented) || matchesName(c.path("nameEn").asText(),q,accented))
+            && (group==null||group.isBlank()||contains(c.path("groups"),group)) && (stem==null||stem.isBlank()||("STEM".equals(stem)?java.util.stream.Stream.of("S","T","E","M").anyMatch(v->contains(c.path("stemGroups"),v)):contains(c.path("stemGroups"),stem)))
             && (skill==null||skill.isBlank()||contains(c.path("skills"),skill))
             && (salary==null||(!c.path("salaryMaxVnd").isNull() && c.has("salaryMaxVnd") && c.path("salaryMaxVnd").asDouble()>=salary*1000000.0)))
             .sorted((a,b)-> { if(profile!=null) { int compared=Double.compare(b.path("fit").path("score").asDouble(-1),a.path("fit").path("score").asDouble(-1));if(compared!=0)return compared; }return a.path("nameVi").asText().compareToIgnoreCase(b.path("nameVi").asText()); }).toList();
@@ -58,6 +65,11 @@ public class CareerCatalogService {
     }
     public static boolean contains(JsonNode array,String value) {for(var item:array) if(item.asText().equals(value)||item.path("id").asText().equals(value)||item.path("name").asText().equals(value)) return true;return false;}
     public static String searchKey(String value) { return java.text.Normalizer.normalize(value,java.text.Normalizer.Form.NFD).replaceAll("\\p{M}","").toLowerCase(Locale.ROOT).replace('đ','d'); }
+    private static String nameKey(String value,boolean accented) {
+        String normalized=accented?java.text.Normalizer.normalize(value,java.text.Normalizer.Form.NFC).toLowerCase(Locale.ROOT):searchKey(value);
+        return normalized.replaceAll("[^\\p{L}\\p{N}]+"," ").trim();
+    }
+    private static boolean matchesName(String name,String query,boolean accented) { return (" "+nameKey(name,accented)+" ").contains(" "+query+" "); }
     @Transactional(readOnly=true)
     public Map<UUID,Double> programCompatibility(Map<String,Double> profile) {
         if(profile==null)return Map.of();Map<String,Double> scores=new HashMap<>();

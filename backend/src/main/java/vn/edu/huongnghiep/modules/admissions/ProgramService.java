@@ -37,32 +37,42 @@ public class ProgramService {
     private final AuditService audit;
     private final SchoolService schools;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
-    public ProgramService(ProgramRepository repository,ObjectMapper mapper,CurrentActor actor,AuditService audit,SchoolService schools,org.springframework.jdbc.core.JdbcTemplate jdbc) {
-        this.repository=repository;this.mapper=mapper;this.actor=actor;this.audit=audit;this.schools=schools;this.jdbc=jdbc;
+    private final MajorCodeRegistry codeRegistry;
+    public ProgramService(ProgramRepository repository,ObjectMapper mapper,CurrentActor actor,AuditService audit,SchoolService schools,org.springframework.jdbc.core.JdbcTemplate jdbc,MajorCodeRegistry codeRegistry) {
+        this.repository=repository;this.mapper=mapper;this.actor=actor;this.audit=audit;this.schools=schools;this.jdbc=jdbc;this.codeRegistry=codeRegistry;
     }
     public ProgramDto dto(ProgramEntity p) {
-        return new ProgramDto(p.id,p.school,p.shortName,p.major,p.majorCode,p.admissionYear,
+        return ThptScoringPlan.normalize(new ProgramDto(p.id,p.school,p.shortName,p.major,p.majorCode,p.admissionYear,
             mapper.convertValue(p.subjectGroups,new TypeReference<>(){}),mapper.convertValue(p.hollandProfile,new TypeReference<>(){}),
-            p.benchmark,p.benchmarkYear,p.sourceUrl,p.verified,p.published,p.revision,p.admissionDetails,p.majorId,p.schoolId);
+            p.benchmark,p.benchmarkYear,p.sourceUrl,p.verified,p.published,p.revision,p.admissionDetails,p.majorId,p.schoolId));
     }
     /** Ranking needs small numeric inputs, not workbook metadata or benchmark history for every program. */
+    @Transactional(readOnly=true)
+    public List<Integer> availableYears() {
+        return jdbc.queryForList("""
+            select distinct p.admission_year from programs p where p.published
+                and not exists(select 1 from schools s where not s.active and
+                    (s.id=p.school_id or (p.school_id is null and s.code=upper(coalesce(p.admission_details->>'schoolCode',p.short_name)))))
+            order by p.admission_year desc
+            """,Integer.class);
+    }
+
     @Transactional(readOnly=true)
     public List<ProgramDto> recommendationCandidates(int year) {
         return jdbc.query("""
             select p.id,p.school,p.short_name,p.major,p.major_code,p.admission_year,p.subject_groups::text,
                 p.holland_profile::text,p.benchmark,p.benchmark_year,p.source_url,p.verified,p.published,p.revision,
-                p.admission_details->'calculationSupported' as supported,p.major_id,p.school_id
+                jsonb_strip_nulls(jsonb_build_object('calculationSupported',p.admission_details->'calculationSupported','formula',p.admission_details->'formula','method',p.admission_details->'method','scale',p.admission_details->'scale','benchmarkVerified',p.admission_details->'benchmarkVerified','benchmarkSourceUrl',p.admission_details->'benchmarkSourceUrl','workbook',jsonb_build_object('formula',p.admission_details->'workbook'->'formula','cutoffs',p.admission_details->'workbook'->'cutoffs')))::text as scoring_context,p.major_id,p.school_id
             from programs p where p.published and p.admission_year=?
                 and not exists(select 1 from schools s where not s.active and
                     (s.id=p.school_id or (p.school_id is null and s.code=upper(coalesce(p.admission_details->>'schoolCode',p.short_name)))))
             """, (rs,row)-> {
                 try {
-                    var details=mapper.createObjectNode();
-                    if(rs.getString("supported")!=null) details.set("calculationSupported",mapper.readTree(rs.getString("supported")));
-                    return new ProgramDto(rs.getObject("id",UUID.class),rs.getString("school"),rs.getString("short_name"),rs.getString("major"),rs.getString("major_code"),rs.getInt("admission_year"),
+                    var details=mapper.readTree(rs.getString("scoring_context"));
+                    return ThptScoringPlan.normalize(new ProgramDto(rs.getObject("id",UUID.class),rs.getString("school"),rs.getString("short_name"),rs.getString("major"),rs.getString("major_code"),rs.getInt("admission_year"),
                         mapper.convertValue(mapper.readTree(rs.getString("subject_groups")),new TypeReference<>(){}),
                         mapper.convertValue(mapper.readTree(rs.getString("holland_profile")),new TypeReference<>(){}),
-                        rs.getBigDecimal("benchmark"),(Integer)rs.getObject("benchmark_year"),rs.getString("source_url"),rs.getBoolean("verified"),rs.getBoolean("published"),rs.getLong("revision"),details,rs.getObject("major_id",UUID.class),rs.getObject("school_id",UUID.class));
+                        rs.getBigDecimal("benchmark"),(Integer)rs.getObject("benchmark_year"),rs.getString("source_url"),rs.getBoolean("verified"),rs.getBoolean("published"),rs.getLong("revision"),details,rs.getObject("major_id",UUID.class),rs.getObject("school_id",UUID.class)));
                 } catch(com.fasterxml.jackson.core.JsonProcessingException e) { throw new java.sql.SQLException("Invalid program scoring data",e); }
             },year);
     }
@@ -108,6 +118,9 @@ public class ProgramService {
         var details=p.admissionDetails instanceof com.fasterxml.jackson.databind.node.ObjectNode node?node.deepCopy():mapper.createObjectNode();details.put("schoolCode",school.code);p.admissionDetails=details;
         p.admissionYear=r.admissionYear();p.subjectGroups=mapper.valueToTree(r.subjectGroups());p.hollandProfile=mapper.valueToTree(r.hollandProfile());
         p.benchmark=r.benchmark();p.benchmarkYear=r.benchmarkYear();p.sourceUrl=r.sourceUrl();p.verified=r.verified();p.published=r.published();
+        var codeReference=details.path("majorCodeReference");
+        if(!codeReference.isMissingNode()&&(!codeReference.path("code").asText().equals(p.majorCode)||!codeReference.path("programName").asText().equals(p.major)||codeReference.path("admissionYear").asInt()!=p.admissionYear||contextChanged))details.remove("majorCodeReference");
+        codeRegistry.enrich(p);
         repository.saveAndFlush(p);audit.record(user.id,id==null?"PROGRAM_CREATED":"PROGRAM_UPDATED",p.id);return dto(p);
     }
 }

@@ -14,6 +14,7 @@ public class QuizController {
     }
     @PostMapping("/api/quiz-results") Object submit(@Valid @RequestBody QuizService.SubmitRequest request, HttpSession session) { return service.submit(request,session); }
     @GetMapping("/api/me/quiz-results") Object history() { return service.history(); }
+    @GetMapping("/api/me/quiz-results/page") Object historyPage(@RequestParam(defaultValue="0") int page) { return service.historyPage(page); }
     @GetMapping("/api/me/quiz-results/{id}") Object detail(@PathVariable UUID id) { return service.detail(id); }
     @DeleteMapping("/api/me/quiz-results/{id}") void delete(@PathVariable UUID id) { service.delete(id); }
     @PostMapping("/api/me/quiz-results/{id}/restore") Object restore(@PathVariable UUID id) { return service.restore(id); }

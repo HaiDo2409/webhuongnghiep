@@ -27,15 +27,48 @@ class SalaryReferenceTest {
         }
     }
 
-    @Test void existingSalariesAndUnrelatedProfessionsAreNeverReplaced() throws Exception {
+    @Test void existingSalariesAndUnknownCodesAreNeverReplaced() throws Exception {
         var service = new SalaryReferenceService(mapper);
         var stored = mapper.createObjectNode().put("salaryMinVnd", 9_000_000).put("salarySourceUrl", "https://example.org/own-source");
         var before = stored.deepCopy(); service.supplement(stored, "15-1252.00");
         assertThat(stored).isEqualTo(before);
-        var unrelated = mapper.createObjectNode(); service.supplement(unrelated, "29-1141.00");
-        assertThat(unrelated.isEmpty()).isTrue();
+        var unrelated = mapper.createObjectNode();
         service.supplement(unrelated, "15-1252.99");
         assertThat(unrelated.isEmpty()).isTrue();
+    }
+
+    @Test void all378CareersHaveSalaryAndAppEstimatesNeverPretendToHaveSources() throws Exception {
+        var service = new SalaryReferenceService(mapper);
+        byte[] workbook;
+        try (var stream = new ClassPathResource("seed/careers-source.xlsx").getInputStream()) { workbook = stream.readAllBytes(); }
+        var rows = new vn.edu.huongnghiep.modules.careers.CareerWorkbookReader().read(workbook, null).rows();
+        assertThat(rows).hasSize(378);
+        int estimates = 0;
+        for (var row : rows) {
+            var node = mapper.createObjectNode(); service.supplement(node, row.code());
+            assertThat(node.path("salaryMinVnd").asLong()).describedAs(row.code()).isPositive().isLessThanOrEqualTo(node.path("salaryMaxVnd").asLong());
+            assertThat(node.path("salaryExperience").asText()).isNotBlank();
+            assertThat(node.path("salaryMethod").asText()).isNotBlank();
+            if (node.path("salaryKind").asText().equals("APP_ESTIMATE")) {
+                estimates++;
+                assertThat(node.has("salarySourceUrl")).isFalse();
+                assertThat(node.has("salaryRetrievedAt")).isFalse();
+                assertThat(node.path("salaryEstimatedAt").asText()).isEqualTo("2026-10-22");
+                assertThat(node.path("salaryMethod").asText()).contains("không được xác minh");
+            }
+        }
+        assertThat(estimates).isEqualTo(344);
+    }
+
+    @Test void cybersecurityUsesExplicitAppEstimatesAndClearsStaleSourceMetadata() throws Exception {
+        var service = new SalaryReferenceService(mapper);
+        var node = mapper.createObjectNode().put("salarySourceUrl", "https://example.org/old-incomplete-source").put("salaryRetrievedAt", "2025-01-01");
+        service.supplement(node, "15-1299.04");
+        assertThat(node.path("salaryKind").asText()).isEqualTo("APP_ESTIMATE");
+        assertThat(node.path("salaryMinVnd").asLong()).isEqualTo(25_000_000);
+        assertThat(node.path("salaryMaxVnd").asLong()).isEqualTo(50_000_000);
+        assertThat(node.has("salarySourceUrl")).isFalse();
+        assertThat(node.has("salaryRetrievedAt")).isFalse();
     }
 
     @Test void engineeringAndFoodReferencesKeepTheirDifferentContexts() throws Exception {

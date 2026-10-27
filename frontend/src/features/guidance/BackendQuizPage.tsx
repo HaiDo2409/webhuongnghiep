@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Clock3, Fingerprint, Frown, Heart, Keyboard, Laugh, Lightbulb, LockKeyhole, Meh, Smile } from 'lucide-react';
 import { guidance, errorMessage, setActiveResult, type QuizVersion, type QuizResult } from '@/services/guidance';
 import { QuizResults } from './QuizResults';
+import { useAuth } from '@/contexts/AuthContext';
+import { Link } from 'react-router-dom';
+import { createAttemptId } from '@/lib/attempt-id';
 
 const choices = [
   { value: 1, label: 'Rất không đúng', Icon: Frown },
@@ -11,6 +14,8 @@ const choices = [
   { value: 5, label: 'Rất đúng với mình', Icon: Heart },
 ];
 export function BackendQuizPage() {
+  const auth = useAuth();
+  const attemptId = useRef(createAttemptId());
   const [quizzes, setQuizzes] = useState<QuizVersion[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [answers, setAnswers] = useState<Record<number, number>>({});
@@ -24,6 +29,7 @@ export function BackendQuizPage() {
   const heading = useRef<HTMLHeadingElement>(null);
   const [elapsed, setElapsed] = useState(0);
   const timerTotal = useRef(0);
+  const submitting = useRef(false);
   useEffect(() => {
     if (!started || result) return;
     const begin = Date.now();
@@ -45,20 +51,33 @@ export function BackendQuizPage() {
     if (!started || result || !question || busy) return;
     const id = question.id;
     function keyAnswer(event: KeyboardEvent) {
-      if (event.ctrlKey || event.metaKey || event.altKey || !/^[1-5]$/.test(event.key)) return;
-      if (event.target instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) return;
-      event.preventDefault(); setAnswers(old => ({ ...old, [id]: Number(event.key) }));
+      if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.repeat) return;
+      const target=event.target instanceof HTMLElement?event.target:null;
+      if (target?.closest('input,textarea,select,[contenteditable="true"],[role="dialog"]')) return;
+      if(event.key==='Enter') {
+        if(target?.closest('a,button:not(.choice-card)'))return;
+        // Enter on a focused, unselected choice keeps its normal selection action.
+        if(target?.closest('.choice-card[aria-pressed="false"]'))return;
+        event.preventDefault();
+        if(answers[id]===undefined)return;
+        if(quiz&&questionIndex<quiz.questions.length-1)setQuestionIndex(questionIndex+1);
+        else if(quiz&&Object.keys(answers).length===quiz.questions.length)void submit();
+        return;
+      }
+      if(!/^[1-5]$/.test(event.key))return;
+      event.preventDefault(); setAnswers(old => ({ ...old, [id]: Number(event.key) }));heading.current?.focus({preventScroll:true});
     }
     document.addEventListener('keydown', keyAnswer);
     return () => document.removeEventListener('keydown', keyAnswer);
-  }, [started, result, question, busy]);
-  function reset() { timerTotal.current = 0; setElapsed(0); setAnswers({}); setQuestionIndex(0); setStarted(false); setResult(null); setError(''); }
+  }, [started, result, question, busy, answers, questionIndex, quiz]);
+  function reset() { attemptId.current = createAttemptId(); timerTotal.current = 0; setElapsed(0); setAnswers({}); setQuestionIndex(0); setStarted(false); setResult(null); setError(''); }
   function retry() { setError(''); setLoading(true); setReload(v => v + 1); }
   async function submit() {
-    if (!quiz || busy) return;
+    if (!quiz || busy || submitting.current || Object.keys(answers).length!==quiz.questions.length) return;
+    submitting.current=true;
     setBusy(true); setError('');
-    try { const data = await guidance.submit(quiz.id, answers); setResult(data); if (data.type === 'HOLLAND') setActiveResult(data.id); }
-    catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
+    try { const data = await guidance.submit(quiz.id, answers, attemptId.current); setResult(data); if (data.type === 'HOLLAND') setActiveResult(data.id); }
+    catch (e) { setError(errorMessage(e)); } finally { submitting.current=false;setBusy(false); }
   }
   if (result) return <QuizResults result={result} onReset={reset} />;
   return <main className="quiz-page page-enter">
@@ -72,7 +91,7 @@ export function BackendQuizPage() {
         <h2>{q.title}</h2><p>{q.type === 'HOLLAND' ? 'Điều gì khiến bạn hứng thú? Tìm hiểu sáu nhóm sở thích và những ngành học có thể phù hợp.' : 'Bạn học và cảm nhận thế giới theo cách nào? Khám phá những khả năng khác nhau của mình.'}</p>
         <div className="quiz-meta"><span>{q.questions.length} câu hỏi</span><span><Clock3 size={12} />Khoảng {Math.max(3, Math.ceil(q.questions.length / 8))} phút</span></div>
       </button>)}</div>
-      {quiz && <div className="quiz-start"><button className="action-primary" onClick={() => setStarted(true)}>{Object.keys(answers).length ? 'Tiếp tục khám phá' : 'Bắt đầu khám phá'}<ArrowRight size={17} /></button><p className="micro-copy"><LockKeyhole size={12} />Bạn có thể khám phá trước, đăng nhập để lưu sau.</p></div>}
+      {quiz && <div className="quiz-start">{auth?.isAuthenticated ? <button className="action-primary" onClick={() => setStarted(true)}>{Object.keys(answers).length ? 'Tiếp tục khám phá' : 'Bắt đầu khám phá'}<ArrowRight size={17} /></button> : <Link className="action-primary" to="/login?redirect=%2Ftrac-nghiem">Đăng nhập để làm bài<ArrowRight size={17}/></Link>}<p className="micro-copy"><LockKeyhole size={12} />Mỗi lượt nộp bài được tự lưu vào tài khoản của em.</p></div>}
     </> : question && quiz && <section className="quiz-workspace">
       <div className="quiz-progress-top"><button className="subtle-link" onClick={() => setStarted(false)} disabled={busy}><ArrowLeft size={13} />{quiz.title}</button><span className="assessment-timer" title="Đồng hồ gợi ý; hết thời gian vẫn có thể tiếp tục, không tự nộp bài."><Clock3 size={15} />{timeLeft ? <>Gợi ý <strong>{timeLabel}</strong></> : 'Cứ tiếp tục theo nhịp của bạn'}</span><span><strong>{questionIndex + 1}</strong> / {quiz.questions.length}</span></div>
       <div className="quiz-progress" role="progressbar" aria-label="Tiến độ làm bài" aria-valuemin={0} aria-valuemax={quiz.questions.length} aria-valuenow={Object.keys(answers).length}><div style={{ width: `${Object.keys(answers).length / quiz.questions.length * 100}%` }} /></div>
@@ -82,7 +101,7 @@ export function BackendQuizPage() {
           <span className="choice-shortcut" aria-hidden="true">0{value}</span><span className="choice-icon"><Icon size={31} strokeWidth={1.4} aria-hidden="true" /></span><span>{label}</span>{answers[question.id] === value && <i className="choice-selected-check" aria-hidden="true"><Check size={10} /></i>}
         </button>)}</div>
       </div>
-      <div className="quiz-controls"><button className="action-secondary" disabled={busy || questionIndex === 0} onClick={() => setQuestionIndex(i => i - 1)}><ArrowLeft size={15} />Quay lại</button><p className="micro-copy"><Keyboard size={13} />Bạn cũng có thể dùng phím 1–5 để chọn</p>
+      <div className="quiz-controls"><button className="action-secondary" disabled={busy || questionIndex === 0} onClick={() => setQuestionIndex(i => i - 1)}><ArrowLeft size={15} />Quay lại</button><p className="micro-copy"><Keyboard size={13} />Phím 1–5 để chọn · Enter để xác nhận / nộp bài</p>
         {questionIndex < quiz.questions.length - 1 ? <button className="action-primary" disabled={busy || answers[question.id] === undefined} onClick={() => setQuestionIndex(i => i + 1)}>Câu tiếp theo<ArrowRight size={16} /></button> : <button className="action-primary" disabled={busy || Object.keys(answers).length !== quiz.questions.length} onClick={submit}>{busy ? 'Đang ghép bức tranh…' : 'Khám phá kết quả'}<ArrowRight size={16} /></button>}
       </div><p className="quiz-reassurance"><Heart size={11} />Không cần nghĩ quá lâu. Cảm nhận đầu tiên của bạn cũng rất đáng tin.</p>
     </section>}

@@ -37,19 +37,167 @@ class LocalPostgresTest {
     private org.springframework.test.web.servlet.request.RequestPostProcessor localLogin() {
         return user(users.findByLocalUsername(subject).orElseThrow().id.toString());
     }
+    private UserEntity statsStudent(String prefix,String name,String school,String grade) {
+        var u=new UserEntity();u.id=UUID.randomUUID();u.localUsername="stats_"+u.id.toString().substring(0,12);u.passwordHash="unused-fixture-password-hash";u.displayName=prefix+" "+name;u.email="hidden@example.invalid";u.role="STUDENT";u.active=true;u.createdAt=Instant.now();users.saveAndFlush(u);
+        var p=new StudentProfileEntity();p.userId=u.id;p.data=mapper.valueToTree(Map.of("schoolName",school,"educationLevel","UPPER_SECONDARY","grade",grade));entityManager.persist(p);entityManager.flush();return u;
+    }
+    private UUID statsAttempt(UUID student,String type,Instant created,Map<String,Double> values,boolean deleted) {
+        var version=quizzes.findAll().stream().filter(q->q.quizType.equals(type)&&q.deletedAt==null).findFirst().orElseThrow();
+        var result=new QuizResultEntity();result.id=UUID.randomUUID();result.userId=student;result.quizVersionId=version.id;result.createdAt=created;result.deletedAt=deleted?Instant.now():null;result.answers=mapper.createObjectNode();
+        var scores=mapper.createObjectNode();var keys=type.equals("HOLLAND")?new vn.edu.huongnghiep.modules.quizzes.domain.HollandScoringStrategy().dimensions():new vn.edu.huongnghiep.modules.quizzes.domain.MIScoringStrategy().dimensions();keys.forEach(k->scores.put(k,values.getOrDefault(k,0.0)));result.scores=scores.deepCopy();result.normalizedScores=scores;entityManager.persist(result);entityManager.flush();return result.id;
+    }
+    @Test void studentStatisticsCountStudentsLatestPerTypeAndAllAttemptsWithoutGuestsAdminsOrTrash()throws Exception {
+        String prefix="stats-"+UUID.randomUUID();String school="Trường "+prefix;
+        var a=statsStudent(prefix,"An",school,"12A");var b=statsStudent(prefix,"Bình",school,"12A");var c=statsStudent(prefix,"Chưa làm",school,"12A");c.active=false;users.saveAndFlush(c);
+        statsAttempt(a.id,"HOLLAND",Instant.parse("2026-10-18T00:00:00Z"),Map.of("R",100.0,"I",20.0),false);
+        statsAttempt(a.id,"HOLLAND",Instant.parse("2026-10-19T00:00:00Z"),Map.of("R",10.0,"I",90.0),false);
+        statsAttempt(a.id,"MI",Instant.parse("2026-10-19T01:00:00Z"),Map.of("logical",80.0),false);
+        statsAttempt(b.id,"HOLLAND",Instant.parse("2026-10-19T02:00:00Z"),Map.of("R",50.0,"I",50.0),false);
+        statsAttempt(a.id,"HOLLAND",Instant.parse("2026-10-20T00:00:00Z"),Map.of("C",100.0),true);
+        statsAttempt(null,"HOLLAND",Instant.parse("2026-10-19T00:00:00Z"),Map.of("S",100.0),false);
+        var admin=statsStudent(prefix,"Quản trị",school,"12A");admin.role="ADMIN";users.saveAndFlush(admin);statsAttempt(admin.id,"HOLLAND",Instant.parse("2026-10-19T00:00:00Z"),Map.of("E",100.0),false);
+        mvc.perform(get("/api/admin/student-statistics/overview").with(localLogin()).param("q",prefix))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.students").value(3)).andExpect(jsonPath("$.completedStudents").value(2)).andExpect(jsonPath("$.notCompletedStudents").value(1)).andExpect(jsonPath("$.attempts").value(4))
+            .andExpect(jsonPath("$.hollandSamples").value(2)).andExpect(jsonPath("$.miSamples").value(1)).andExpect(jsonPath("$.samples").value(3))
+            .andExpect(jsonPath("$.holland[0].average").value(30.0)).andExpect(jsonPath("$.holland[0].topCount").value(1)).andExpect(jsonPath("$.holland[1].topCount").value(2)).andExpect(jsonPath("$.holland[1].topPercent").value(100.0)).andExpect(jsonPath("$.mi[1].average").value(80.0));
+        mvc.perform(get("/api/admin/student-statistics/overview").with(localLogin()).param("q",prefix).param("mode","ALL"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.samples").value(4)).andExpect(jsonPath("$.hollandSamples").value(3)).andExpect(jsonPath("$.holland[0].average").value(53.3));
+        mvc.perform(get("/api/admin/student-statistics/students").with(localLogin()).param("q",prefix).param("size","2"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(3)).andExpect(jsonPath("$.items.length()").value(2)).andExpect(jsonPath("$.items[0].passwordHash").doesNotExist()).andExpect(jsonPath("$.items[0].email").doesNotExist());
+        mvc.perform(get("/api/admin/student-statistics/students/"+a.id).with(localLogin()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.history.total").value(3)).andExpect(jsonPath("$.history.items[0].answers").doesNotExist()).andExpect(jsonPath("$.history.items[0].scores").isMap()).andExpect(jsonPath("$.history.items[0].normalizedScores").isMap());
+        mvc.perform(get("/api/admin/student-statistics/students/"+c.id).with(localLogin())).andExpect(status().isOk()).andExpect(jsonPath("$.history.total").value(0));
+    }
+    @Test void studentStatisticsDateBoundariesUseVietnamTimeAndLatestWithinFilteredPeriod()throws Exception {
+        String prefix="stats-"+UUID.randomUUID();var a=statsStudent(prefix,"An",prefix,"12B");
+        statsAttempt(a.id,"HOLLAND",Instant.parse("2026-10-18T16:59:59Z"),Map.of("R",10.0),false);
+        UUID inside=statsAttempt(a.id,"HOLLAND",Instant.parse("2026-10-18T17:00:00Z"),Map.of("R",70.0),false);
+        statsAttempt(a.id,"HOLLAND",Instant.parse("2026-10-19T17:00:00Z"),Map.of("R",100.0),false);
+        mvc.perform(get("/api/admin/student-statistics/overview").with(localLogin()).param("q",prefix).param("from","2026-10-19").param("to","2026-10-19"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.attempts").value(1)).andExpect(jsonPath("$.holland[0].average").value(70.0));
+        mvc.perform(get("/api/admin/student-statistics/students/"+a.id).with(localLogin()).param("from","2026-10-19").param("to","2026-10-19"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.history.total").value(1)).andExpect(jsonPath("$.history.items[0].id").value(inside.toString()));
+        mvc.perform(get("/api/admin/student-statistics/overview").with(localLogin()).param("q",prefix).param("type","MI")).andExpect(status().isOk()).andExpect(jsonPath("$.completedStudents").value(0)).andExpect(jsonPath("$.students").value(1));
+        mvc.perform(get("/api/admin/student-statistics/students").with(localLogin()).param("q",prefix).param("educationLevel","UPPER_SECONDARY").param("grade","12B")).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1));
+        mvc.perform(get("/api/admin/student-statistics/students").with(localLogin()).param("q",prefix).param("educationLevel","UPPER_SECONDARY").param("grade","12C")).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+    }
+    @Test void studentStatisticsKeepFullPagedHistoryOfRetiredQuizzesAndHandleEmptyCohorts()throws Exception {
+        String prefix="stats_%_"+UUID.randomUUID();
+        mvc.perform(get("/api/admin/student-statistics/overview").with(localLogin()).param("q",prefix))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.students").value(0)).andExpect(jsonPath("$.samples").value(0)).andExpect(jsonPath("$.holland.length()").value(6)).andExpect(jsonPath("$.mi.length()").value(8)).andExpect(jsonPath("$.holland[0].average").value(0.0));
+        var a=statsStudent(prefix,"An",prefix,"12D");
+        for(int i=0;i<21;i++)statsAttempt(a.id,"HOLLAND",Instant.parse("2026-10-19T00:00:00Z"),Map.of("R",(double)i),false);
+        jdbc.update("update quiz_versions set deleted_at=now() where id=(select quiz_version_id from quiz_results where user_id=? limit 1)",a.id);
+        var first=mapper.readTree(mvc.perform(get("/api/admin/student-statistics/students/"+a.id).with(localLogin())).andExpect(status().isOk()).andExpect(jsonPath("$.history.total").value(21)).andExpect(jsonPath("$.history.items.length()").value(20)).andReturn().getResponse().getContentAsString());
+        var second=mapper.readTree(mvc.perform(get("/api/admin/student-statistics/students/"+a.id).with(localLogin()).param("page","1")).andExpect(status().isOk()).andExpect(jsonPath("$.history.items.length()").value(1)).andReturn().getResponse().getContentAsString());
+        var ids=new HashSet<String>();first.path("history").path("items").forEach(r->ids.add(r.path("id").asText()));second.path("history").path("items").forEach(r->ids.add(r.path("id").asText()));org.assertj.core.api.Assertions.assertThat(ids).hasSize(21);
+        Double expected=jdbc.queryForObject("select (normalized_scores->>'R')::numeric from quiz_results where user_id=? order by created_at desc,id desc limit 1",Double.class,a.id);
+        mvc.perform(get("/api/admin/student-statistics/overview").with(localLogin()).param("q",prefix)).andExpect(status().isOk()).andExpect(jsonPath("$.students").value(1)).andExpect(jsonPath("$.attempts").value(21)).andExpect(jsonPath("$.hollandSamples").value(1)).andExpect(jsonPath("$.holland[0].average").value(expected));
+    }
+    @Test void studentStatisticsRequireDatabaseAdminAndValidateEveryEndpoint()throws Exception {
+        String prefix="stats-"+UUID.randomUUID();var a=statsStudent(prefix,"An",prefix,"12A");
+        for(String endpoint:List.of("overview","students","options","students/"+a.id)){
+            mvc.perform(get("/api/admin/student-statistics/"+endpoint)).andExpect(status().isUnauthorized());
+            mvc.perform(get("/api/admin/student-statistics/"+endpoint).with(user(a.id.toString()))).andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/api/admin/student-statistics/students/"+users.findByLocalUsername(subject).orElseThrow().id).with(localLogin())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/admin/student-statistics/overview").with(localLogin()).param("from","2026-10-20").param("to","2026-10-19")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get("/api/admin/student-statistics/overview").with(localLogin()).param("mode","OTHER")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get("/api/admin/student-statistics/students").with(localLogin()).param("size","51")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get("/api/admin/student-statistics/students/"+a.id).with(localLogin()).param("type","OTHER")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get("/api/admin/student-statistics/options").with(localLogin())).andExpect(status().isOk()).andExpect(jsonPath("$.educationLevels").isArray()).andExpect(jsonPath("$.grades").isArray());
+    }
     private jakarta.servlet.http.Cookie passwordLogin(String username,String password)throws Exception {
         return mvc.perform(post("/api/auth/login").with(csrf()).contentType("application/json")
             .content(mapper.writeValueAsString(Map.of("username",username,"password",password))))
             .andExpect(status().isOk()).andReturn().getResponse().getCookie("SESSION");
     }
+    private com.fasterxml.jackson.databind.node.ObjectNode newsInput(String title,String status) {
+        var n=mapper.createObjectNode();n.put("title",title);n.put("summary","Tóm tắt bản tin kiểm thử");n.put("body","Nội dung kiểm thử <script>alert(1)</script>");
+        n.put("category","ADMISSIONS");n.put("kind","ARTICLE");n.put("status",status);n.put("original",false);n.put("sourceName","Nguồn kiểm thử");n.put("sourceUrl","https://example.org/news/test");n.put("imageUrl","");n.put("featured",false);n.put("admissionYear",2026);
+        if("PUBLISHED".equals(status))n.put("publishedAt",Instant.now().minusSeconds(3600).toString());
+        n.putArray("schoolIds");n.putArray("programIds");n.putArray("tagIds");return n;
+    }
+    private JsonNode createNews(com.fasterxml.jackson.databind.node.ObjectNode input)throws Exception {
+        return mapper.readTree(mvc.perform(post("/api/admin/news").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+    @Test void newsDraftsSchedulesArchivesAndDeletesNeverLeakThroughPublicEndpoints()throws Exception {
+        var input=newsInput("News lifecycle fixture", "DRAFT");input.put("featured",true);input.put("deadline",Instant.now().plusSeconds(86400).toString());var draft=createNews(input);String id=draft.path("id").asText();
+        mvc.perform(get("/api/news/"+id)).andExpect(status().isNotFound());
+        input.put("revision",draft.path("revision").asLong());input.put("status","PUBLISHED");input.put("publishedAt",Instant.now().plusSeconds(86400).toString());
+        var scheduled=mapper.readTree(mvc.perform(put("/api/admin/news/"+id).with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        mvc.perform(get("/api/news/"+id)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/news/highlights")).andExpect(status().isOk()).andExpect(jsonPath("$.featured[?(@.id=='"+id+"')]").isEmpty()).andExpect(jsonPath("$.deadlines[?(@.id=='"+id+"')]").isEmpty());
+        input.put("revision",scheduled.path("revision").asLong());input.put("publishedAt",Instant.now().minusSeconds(60).toString());
+        var published=mapper.readTree(mvc.perform(put("/api/admin/news/"+id).with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        mvc.perform(get("/api/news/"+id)).andExpect(status().isOk()).andExpect(jsonPath("$.body").value(input.path("body").asText()));
+        mvc.perform(get("/api/news").param("q","News lifecycle fixture")).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].body").doesNotExist());
+        mvc.perform(put("/api/admin/news/"+id).with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isConflict());
+        input.put("revision",published.path("revision").asLong());input.put("status","ARCHIVED");
+        var archived=mapper.readTree(mvc.perform(put("/api/admin/news/"+id).with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        mvc.perform(get("/api/news/"+id)).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/admin/news/"+id).param("revision",archived.path("revision").asText()).with(localLogin()).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(get("/api/admin/news/"+id).with(localLogin())).andExpect(status().isNotFound());
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select deleted_at is not null from news_posts where id=?",Boolean.class,UUID.fromString(id))).isTrue();
+    }
+    @Test void validNewsVideoAppearsOnlyInItsFormatAndVideoHighlights()throws Exception {
+        var input=newsInput("News video fixture","PUBLISHED");input.put("kind","VIDEO");var video=createNews(input);String id=video.path("id").asText();
+        mvc.perform(get("/api/news").param("q","News video fixture").param("kind","VIDEO")).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1));
+        mvc.perform(get("/api/news").param("q","News video fixture").param("kind","ARTICLE")).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/news/highlights")).andExpect(status().isOk()).andExpect(jsonPath("$.videos[?(@.id=='"+id+"')]").isNotEmpty()).andExpect(jsonPath("$.videos[0].body").doesNotExist());
+    }
+    @Test void newsAdminRequiresDatabaseAdminRoleAndCsrfAndValidSource()throws Exception {
+        mvc.perform(get("/api/admin/news")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/admin/news").with(localLogin()).contentType("application/json").content(newsInput("Denied","DRAFT").toString())).andExpect(status().isForbidden());
+        var user=users.findByLocalUsername(subject).orElseThrow();user.role="STUDENT";users.saveAndFlush(user);
+        mvc.perform(get("/api/admin/news/options").with(localLogin())).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/news").with(localLogin()).with(csrf()).contentType("application/json").content(newsInput("Denied","DRAFT").toString())).andExpect(status().isForbidden());
+        user.role="ADMIN";users.saveAndFlush(user);var input=newsInput("Invalid source","PUBLISHED");input.put("sourceUrl","javascript:alert(1)");
+        mvc.perform(post("/api/admin/news").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isUnprocessableEntity());
+        input.put("sourceUrl","");input.put("kind","VIDEO");
+        mvc.perform(post("/api/admin/news").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isUnprocessableEntity());
+        input.put("kind","ARTICLE");input.put("original",true);input.put("body","");
+        mvc.perform(post("/api/admin/news").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isUnprocessableEntity());
+    }
+    @Test void newsLinksFiltersPaginationAndExpiredMilestonesUseRealCatalogData()throws Exception {
+        var p=jdbc.queryForMap("select p.id,p.school_id from programs p join schools s on s.id=p.school_id where p.published and s.active limit 1");
+        var t=jdbc.queryForMap("select ct.career_id,ct.tag_id from career_tags ct join catalog_tags t on t.id=ct.tag_id where t.active limit 1");
+        var input=newsInput("News linked fixture","PUBLISHED");input.withArray("schoolIds").add(p.get("school_id").toString());input.withArray("programIds").add(p.get("id").toString());input.withArray("tagIds").add(t.get("tag_id").toString());input.put("deadline",Instant.now().minusSeconds(60).toString());
+        var post=createNews(input);String id=post.path("id").asText();
+        mvc.perform(get("/api/news/"+id)).andExpect(status().isOk()).andExpect(jsonPath("$.schools.length()").value(1)).andExpect(jsonPath("$.programs.length()").value(1)).andExpect(jsonPath("$.tags.length()").value(1));
+        for(String key:List.of("schoolId","programId","tagId","careerId")) {
+            String value=switch(key){case "schoolId"->p.get("school_id").toString();case "programId"->p.get("id").toString();case "tagId"->t.get("tag_id").toString();default->t.get("career_id").toString();};
+            mvc.perform(get("/api/news").param("q","News linked fixture").param(key,value)).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1));
+        }
+        mvc.perform(get("/api/news/highlights")).andExpect(status().isOk()).andExpect(jsonPath("$.deadlines[?(@.id=='"+id+"')]").isEmpty());
+        mvc.perform(get("/api/news").param("q","News linked fixture").param("year","2027")).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/news").param("size","31")).andExpect(status().isUnprocessableEntity());
+        var invalid=newsInput("Invalid link","DRAFT");invalid.withArray("tagIds").add(UUID.randomUUID().toString());
+        mvc.perform(post("/api/admin/news").with(localLogin()).with(csrf()).contentType("application/json").content(invalid.toString())).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get("/api/career-catalog").param("tagId",t.get("tag_id").toString()).param("q",careerRecords.findById(t.get("career_id").toString()).orElseThrow().data.path("nameEn").asText()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.id=='"+t.get("career_id")+"')]").isNotEmpty());
+    }
+    @Test void cybersecurityAppEstimatesAreAvailableInSearchDetailAndSalaryFilters()throws Exception {
+        mvc.perform(get("/api/career-catalog").param("q",careerRecords.findByOnetCode("15-1299.04").orElseThrow().data.path("nameVi").asText()).param("salary","40"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1))
+            .andExpect(jsonPath("$.items[0].salaryKind").value("APP_ESTIMATE"))
+            .andExpect(jsonPath("$.items[0].salaryMinVnd").value(25000000))
+            .andExpect(jsonPath("$.items[0].salarySourceUrl").doesNotExist());
+        mvc.perform(get("/api/career-catalog").param("q",careerRecords.findByOnetCode("15-1299.04").orElseThrow().data.path("nameVi").asText()).param("salary","60"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/career-catalog/onet-15-1299.04")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.salaryKind").value("APP_ESTIMATE"))
+            .andExpect(jsonPath("$.salaryEstimatedAt").value("2026-10-22"))
+            .andExpect(jsonPath("$.salaryRetrievedAt").doesNotExist());
+    }
     @Test void salaryReferencesWorkForExistingRecordsAndFilteringWithoutChangingStoredData()throws Exception {
         var stored = careerRecords.findByOnetCode("17-2199.05").orElseThrow();
         var before = stored.data.deepCopy();
-        mvc.perform(get("/api/career-catalog").param("q","17-2199.05").param("salary","25"))
+        mvc.perform(get("/api/career-catalog").param("q",stored.data.path("nameVi").asText()).param("salary","25"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1))
             .andExpect(jsonPath("$.items[0].salaryKind").value("ESTIMATE"))
             .andExpect(jsonPath("$.items[0].salaryMaxVnd").value(30000000));
-        mvc.perform(get("/api/career-catalog").param("q","17-2199.05").param("salary","50"))
+        mvc.perform(get("/api/career-catalog").param("q",stored.data.path("nameVi").asText()).param("salary","50"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
         mvc.perform(get("/api/career-catalog/"+stored.id)).andExpect(status().isOk())
             .andExpect(jsonPath("$.salarySourceUrl").isNotEmpty()).andExpect(jsonPath("$.salaryBasis").value("GROSS"));
@@ -324,22 +472,25 @@ class LocalPostgresTest {
         mvc.perform(get("/api/schools/UET/programs")).andExpect(status().isOk()).andExpect(jsonPath("$.programs.length()").value(20));
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from career_tags ct join catalog_tags t on t.id=ct.tag_id where t.origin='MIGRATED_MAJOR' and not t.active",Long.class)).isZero();
     }
-    @Test void workbookKeepsMissingRawAndOver30CutoffsWithoutApplyingStandardFormula() throws Exception {
+    @Test void workbookKeepsMissingAndOutOfRangeCutoffsWithoutForcingComparison() throws Exception {
         var row=jdbc.queryForMap("select id,benchmark,admission_details from programs where admission_details->'workbook'->>'sourceRow'='720'");
         org.assertj.core.api.Assertions.assertThat(row.get("benchmark")).isNull();
         var data=mapper.readTree(row.get("admission_details").toString());
         org.assertj.core.api.Assertions.assertThat(data.path("calculationSupported").asBoolean()).isFalse();
         org.assertj.core.api.Assertions.assertThat(data.path("workbook").path("cutoffs").get(2).path("score").asDouble()).isEqualTo(34.66);
-        String response=mvc.perform(post("/api/recommendations").with(csrf()).contentType("application/json").content("{\"year\":2026,\"mode\":\"POINTS\",\"scores\":{\"toan\":9,\"van\":9,\"anh\":9}}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        var request=mapper.writeValueAsString(Map.of("year",2026,"mode","POINTS","scores",Map.of("toan",9,"van",9,"anh",9),"page",Map.of("offset",0,"limit",1,"programId",row.get("id").toString(),"referenceYear",2026)));
+        String response=mvc.perform(post("/api/recommendations").with(csrf()).contentType("application/json").content(request)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         JsonNode item=null;for(var value:mapper.readTree(response).path("items"))if(value.path("program").path("id").asText().equals(row.get("id").toString()))item=value;
-        org.assertj.core.api.Assertions.assertThat(item).isNotNull();org.assertj.core.api.Assertions.assertThat(item.path("admissionScore").isNull()).isTrue();
+        org.assertj.core.api.Assertions.assertThat(item).isNotNull();org.assertj.core.api.Assertions.assertThat(item.path("admissionScore").decimalValue()).isEqualByComparingTo("27");
+        org.assertj.core.api.Assertions.assertThat(item.path("scoreScale").asInt()).isEqualTo(30);
+        org.assertj.core.api.Assertions.assertThat(item.path("estimate").path("reference").isNull()).isTrue();
         var gm=mapper.readTree(jdbc.queryForObject("select admission_details::text from programs where admission_details->'workbook'->>'sourceRow'='62'",String.class));
         org.assertj.core.api.Assertions.assertThat(gm.path("workbook").path("cutoffs").get(0).path("raw").asText()).isEqualTo("GM");
         org.assertj.core.api.Assertions.assertThat(gm.path("workbook").path("cutoffs").get(0).path("score").isNull()).isTrue();
     }
     @Test void catalogHas378CareersAndOfficialProgrammeDataWithHonestMissingValues() throws Exception {
         mvc.perform(get("/api/career-catalog").param("size","24")).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(378)).andExpect(jsonPath("$.items.length()").value(24)).andExpect(jsonPath("$.items[0].fit.score").doesNotExist());
-        mvc.perform(get("/api/career-catalog").param("q","15-1252.00")).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].skillSourceVersion").value("O*NET 31.0"));
+        mvc.perform(get("/api/career-catalog").param("q",careerRecords.findByOnetCode("15-1252.00").orElseThrow().data.path("nameVi").asText())).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].skillSourceVersion").value("O*NET 31.0"));
         var p=entityManager.find(ProgramEntity.class,vn.edu.huongnghiep.modules.careers.CatalogSupplementService.programId("UET_CN1"));
         org.assertj.core.api.Assertions.assertThat(p.verified).isTrue();org.assertj.core.api.Assertions.assertThat(p.benchmark).isEqualByComparingTo("25.00");org.assertj.core.api.Assertions.assertThat(p.benchmarkHistory.size()).isEqualTo(6);
     }
@@ -349,9 +500,9 @@ class LocalPostgresTest {
         org.springframework.session.SessionRepository sessionRepository=sessions;
         org.springframework.session.Session session=sessionRepository.createSession();session.setAttribute("quiz-result-HOLLAND",result.id.toString());sessionRepository.save(session);
         var cookie=new jakarta.servlet.http.Cookie("SESSION",java.util.Base64.getEncoder().encodeToString(session.getId().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-        mvc.perform(get("/api/career-catalog").param("q","15-1252.00").param("quizResultId",result.id.toString()).cookie(cookie)).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].fit.version").value("onet31-cosine-v1")).andExpect(jsonPath("$.items[0].fit.score").isNumber());
+        mvc.perform(get("/api/career-catalog").param("q",careerRecords.findByOnetCode("15-1252.00").orElseThrow().data.path("nameVi").asText()).param("quizResultId",result.id.toString()).cookie(cookie)).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].fit.version").value("onet31-cosine-v1")).andExpect(jsonPath("$.items[0].fit.score").isNumber());
         mvc.perform(get("/api/career-catalog").param("quizResultId",result.id.toString())).andExpect(status().isNotFound());
-        mvc.perform(get("/api/career-catalog").param("q","15-1252.00").cookie(cookie)).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].fit.score").doesNotExist());
+        mvc.perform(get("/api/career-catalog").param("q",careerRecords.findByOnetCode("15-1252.00").orElseThrow().data.path("nameVi").asText()).cookie(cookie)).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].fit.score").doesNotExist());
     }
     @Test void realExcelImportIsIdempotentAndPreservesEnrichment() throws Exception {
         byte[] bytes;try(var s=new org.springframework.core.io.ClassPathResource("seed/careers-source.xlsx").getInputStream()){bytes=s.readAllBytes();}
@@ -389,8 +540,48 @@ class LocalPostgresTest {
         var user=users.findByLocalUsername(subject).orElseThrow();user.role="STUDENT";users.saveAndFlush(user);
         mvc.perform(multipart("/api/admin/career-imports/preview").file(upload).with(localLogin()).with(csrf())).andExpect(status().isForbidden());
     }
-    @Test void benchmarkHistoryPersistsWithPermissionsConflictChecksAndWeightedRecommendation() throws Exception {
-        var p=new ProgramEntity();p.id=UUID.randomUUID();p.school="Trường kiểm thử lịch sử";p.shortName="TEST";p.major="Ngành kiểm thử";p.majorCode="T01";p.admissionYear=2026;
+    @Test void suppliedStandardAndWeightedProgramsCalculateWithoutRewritingStoredData() throws Exception {
+        for(var sample:List.of(new String[]{"D01","30","24"},new String[]{"(Toán x 2 + Văn + Tiếng Anh) x 3/4","30","24"},new String[]{"(Văn x 2 + Toán + Tiếng Anh) x 3/4","30","23.25"},new String[]{"Văn x 2 + Toán + Tiếng Anh","40","31"})) {
+            int scale=Integer.parseInt(sample[1]);
+            var p=new ProgramEntity();p.id=UUID.randomUUID();p.school="Trường công thức thử";p.shortName="FORMULA";p.major="Ngành công thức thử";p.majorCode="T01";p.admissionYear=2026;p.published=true;p.verified=false;
+            p.subjectGroups=mapper.createArrayNode();p.hollandProfile=mapper.createObjectNode();
+            p.admissionDetails=mapper.valueToTree(Map.of("sourceType","USER_WORKBOOK","calculationSupported",false,"workbook",Map.of("formula",sample[0],"cutoffs",List.of(Map.of("year",2026,"method","THPT","scale",scale,"score",20),Map.of("year",2025,"method","THPT","scale",scale,"score",19)))));
+            var before=p.admissionDetails.deepCopy();entityManager.persist(p);entityManager.flush();
+            for(int selectedYear:List.of(2026,2025)) {
+                var input=mapper.valueToTree(Map.of("year",2026,"mode","BENCHMARK","scores",Map.of("toan",8,"van",7,"anh",9),"page",Map.of("offset",0,"limit",1,"programId",p.id.toString(),"referenceYear",selectedYear)));
+                var response=mapper.readTree(mvc.perform(post("/api/recommendations").with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+                var item=response.path("items").get(0);
+                org.assertj.core.api.Assertions.assertThat(item.path("admissionScore").decimalValue()).isEqualByComparingTo(sample[2]);
+                org.assertj.core.api.Assertions.assertThat(item.path("scoreScale").asInt()).isEqualTo(scale);
+                org.assertj.core.api.Assertions.assertThat(item.path("estimate").path("scale").asInt()).isEqualTo(scale);
+                org.assertj.core.api.Assertions.assertThat(item.path("estimate").path("reference").asInt()).isEqualTo(selectedYear==2026?20:19);
+                org.assertj.core.api.Assertions.assertThat(item.path("bestGroup").asText()).isEqualTo("D01");
+                org.assertj.core.api.Assertions.assertThat(item.path("program").path("verified").asBoolean()).isFalse();
+            }
+            entityManager.clear();var stored=entityManager.find(ProgramEntity.class,p.id);
+            org.assertj.core.api.Assertions.assertThat(stored.admissionDetails).isEqualTo(before);
+            org.assertj.core.api.Assertions.assertThat(stored.subjectGroups.size()).isZero();
+        }
+    }
+    @Test void suppliedCutoffsWorkWithoutSourcesForEverySelectedYear() throws Exception {
+        var p=new ProgramEntity();p.id=UUID.randomUUID();p.school="Trường dữ liệu nhập";p.shortName="INPUT";p.major="Ngành thử";p.majorCode="T01";p.admissionYear=2026;p.published=true;p.verified=false;
+        p.subjectGroups=mapper.valueToTree(List.of(Map.of("code","A01","subjects",List.of("toan","ly","anh"))));p.hollandProfile=mapper.createObjectNode();
+        p.benchmark=new java.math.BigDecimal("23");p.benchmarkYear=2026;
+        p.admissionDetails=mapper.valueToTree(Map.of("calculationSupported",true,"benchmarkVerified",false,"workbook",Map.of("cutoffs",List.of(Map.of("year",2026,"method","THPT","scale",30,"score",23),Map.of("year",2025,"method","THPT","scale",30,"score",24.5),Map.of("year",2024,"method","THPT","scale",30,"score",25)))));
+        entityManager.persist(p);entityManager.flush();
+        for(int year:List.of(2026,2025,2024)) {
+            var input=mapper.valueToTree(Map.of("year",2026,"mode","BENCHMARK","scores",Map.of("toan",8,"ly",9,"anh",9),"page",Map.of("offset",0,"limit",1,"programId",p.id.toString(),"referenceYear",year)));
+            var response=mapper.readTree(mvc.perform(post("/api/recommendations").with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+            var item=response.path("items").get(0);
+            org.assertj.core.api.Assertions.assertThat(item.path("admissionScore").decimalValue()).isEqualByComparingTo("26");
+            org.assertj.core.api.Assertions.assertThat(item.path("estimate").path("reference").decimalValue()).isEqualByComparingTo(year==2026?"23":year==2025?"24.5":"25");
+            org.assertj.core.api.Assertions.assertThat(item.path("comparison").path("eligible").asBoolean()).isTrue();
+            org.assertj.core.api.Assertions.assertThat(item.path("program").path("verified").asBoolean()).isFalse();
+        }
+        entityManager.clear();org.assertj.core.api.Assertions.assertThat(entityManager.find(ProgramEntity.class,p.id).verified).isFalse();
+    }
+    @Test void benchmarkHistoryPersistsWithPermissionsConflictChecksAndAverageRecommendation() throws Exception {
+        var p=new ProgramEntity();p.id=UUID.randomUUID();p.admissionDetails=mapper.valueToTree(Map.of("formula","THPT_STANDARD_30","method","THPT","scale",30));p.school="Trường kiểm thử lịch sử";p.shortName="TEST";p.major="Ngành kiểm thử";p.majorCode="T01";p.admissionYear=2026;
         p.subjectGroups=mapper.valueToTree(List.of(Map.of("code","A00","subjects",List.of("toan","ly","hoa"))));p.hollandProfile=mapper.valueToTree(Map.of("I",100));p.published=true;
         entityManager.persist(p);entityManager.flush();
         var points=new ArrayList<Map<String,Object>>();
@@ -409,8 +600,20 @@ class LocalPostgresTest {
         JsonNode item=null;for(var candidate:mapper.readTree(response).path("items")) if(candidate.path("program").path("id").asText().equals(p.id.toString())) item=candidate;
         org.assertj.core.api.Assertions.assertThat(item).isNotNull();
         org.assertj.core.api.Assertions.assertThat(item.path("admissionScore").decimalValue()).isEqualByComparingTo("27.30");
-        org.assertj.core.api.Assertions.assertThat(item.path("estimate").path("reference").decimalValue()).isEqualByComparingTo("26.30");
+        org.assertj.core.api.Assertions.assertThat(item.path("estimate").path("reference").decimalValue()).isEqualByComparingTo("26.00");
+        org.assertj.core.api.Assertions.assertThat(item.path("estimate").path("points").size()).isEqualTo(3);
         org.assertj.core.api.Assertions.assertThat(item.path("estimate").path("band").asText()).isEqualTo("ABOVE");
+        for(int selectedYear:List.of(2026,2025,2024)) {
+            var selectedInput=mapper.createObjectNode().put("year",2026).put("mode","BENCHMARK");
+            selectedInput.set("scores",mapper.valueToTree(Map.of("toan",9,"ly",9,"hoa",9)));
+            selectedInput.set("page",mapper.valueToTree(Map.of("offset",0,"limit",1,"programId",p.id.toString(),"referenceYear",selectedYear)));
+            var selected=mapper.readTree(mvc.perform(post("/api/recommendations").with(csrf()).contentType("application/json").content(selectedInput.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("items").get(0).path("estimate");
+            if(selectedYear==2026) org.assertj.core.api.Assertions.assertThat(selected.path("reference").isNull()).isTrue();
+            else {
+                org.assertj.core.api.Assertions.assertThat(selected.path("reference").decimalValue()).isEqualByComparingTo(selectedYear==2025?"27":"26");
+                org.assertj.core.api.Assertions.assertThat(selected.path("points").get(0).path("year").asInt()).isEqualTo(selectedYear);
+            }
+        }
         var user=users.findByLocalUsername(subject).orElseThrow();user.role="STUDENT";users.saveAndFlush(user);
         mvc.perform(get(path).with(localLogin())).andExpect(status().isForbidden());
         mvc.perform(put(path).with(localLogin()).with(csrf()).contentType("application/json").content(body)).andExpect(status().isForbidden());
@@ -456,6 +659,19 @@ class LocalPostgresTest {
             .content("{\"id\":\"career-test\",\"type\":\"career\",\"name\":\"Nghề thử\",\"savedAt\":100}"))
             .andExpect(status().isOk());
         mvc.perform(get("/api/me/bookmarks").with(localLogin())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+    }
+    @Test void schoolAndProgramBookmarksKeepTheirDestinationAndArePrivate()throws Exception {
+        var program=jdbc.queryForMap("select p.id,s.code,s.name,p.major from programs p join schools s on s.id=p.school_id where p.published and s.active limit 1");
+        String programId=program.get("id").toString();
+        var savedProgram=Map.of("id","program-"+programId,"type","program","programId",programId,"schoolCode",program.get("code"),"name",program.get("major"),"savedAt",100);
+        mvc.perform(post("/api/me/bookmarks").with(localLogin()).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(savedProgram))).andExpect(status().isOk());
+        var school=Map.of("id","school-"+program.get("code"),"type","school","schoolCode",program.get("code"),"name",program.get("name"),"savedAt",101);
+        mvc.perform(post("/api/me/bookmarks").with(localLogin()).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(school))).andExpect(status().isOk());
+        mvc.perform(get("/api/me/bookmarks").with(localLogin())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2)).andExpect(jsonPath("$[?(@.type=='program')].programId").value(org.hamcrest.Matchers.contains(programId)));
+        var stranger=new UserEntity();stranger.id=UUID.randomUUID();stranger.localUsername="test_"+UUID.randomUUID().toString().substring(0,16);stranger.passwordHash=encoder.encode("Fixture-password");stranger.email="other@example.invalid";stranger.displayName="Other";stranger.role="STUDENT";stranger.active=true;stranger.createdAt=Instant.now();users.saveAndFlush(stranger);
+        mvc.perform(get("/api/me/bookmarks").with(user(stranger.id.toString()))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(delete("/api/me/bookmarks/program-"+programId).with(user(stranger.id.toString())).with(csrf())).andExpect(status().isOk());
+        mvc.perform(get("/api/me/bookmarks").with(localLogin())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
     }
     @Test void publicRegistrationHashesPasswordAndCannotChooseAdminRole() throws Exception {
         var username="student_"+UUID.randomUUID().toString().substring(0,8);
@@ -535,6 +751,38 @@ class LocalPostgresTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(org.hamcrest.Matchers.not(id)));
         mvc.perform(post(path+"/restore").with(localLogin()).with(csrf())).andExpect(status().isOk());
         mvc.perform(get(path).with(localLogin())).andExpect(status().isOk());
+    }
+    @Test void profileRestrictsGradesAndEducationLevelsAndPreservesLegacySchool() throws Exception {
+        var input=mapper.createObjectNode();input.put("schoolName","Trường đã lưu");input.put("targetYear",2026);input.put("revision",0);input.putObject("scores").put("toan",8.25);
+        for(String grade:List.of("0","13","-1","1.5","12A","01"," 12","123456")){
+            input.put("grade",grade);
+            mvc.perform(put("/api/me/profile").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isUnprocessableEntity());
+        }
+        input.put("grade","12");input.put("educationLevel","abv");
+        mvc.perform(put("/api/me/profile").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isUnprocessableEntity());
+        for(var choice:Map.of("PRIMARY","1","LOWER_SECONDARY","6","UPPER_SECONDARY","12","OTHER","9").entrySet()){
+            input.put("grade",choice.getValue());input.put("educationLevel",choice.getKey());
+            var saved=mapper.readTree(mvc.perform(put("/api/me/profile").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.educationLevel").value(choice.getKey())).andExpect(jsonPath("$.data.grade").value(choice.getValue())).andExpect(jsonPath("$.data.schoolName").value("Trường đã lưu")).andExpect(jsonPath("$.data.scores.toan").value(8.25)).andReturn().getResponse().getContentAsString());
+            input.put("revision",saved.path("revision").asLong());input.remove("schoolName");
+        }
+        input.put("grade","");input.put("educationLevel","");
+        mvc.perform(put("/api/me/profile").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk()).andExpect(jsonPath("$.data.schoolName").value("Trường đã lưu"));
+    }
+    @Test void recommendationScoringContextAndPublicComparisonStayConsistentOnPagedEndpoint()throws Exception {
+        var p=new ProgramEntity();p.id=UUID.randomUUID();p.school="Trường kiểm thử công thức";p.shortName="FORMULA";p.major="Ngành hệ số riêng";p.majorCode="F01";p.admissionYear=2026;p.published=true;p.verified=true;p.sourceUrl="https://example.edu.vn/cutoff";p.benchmark=new java.math.BigDecimal("25");p.benchmarkYear=2025;
+        p.subjectGroups=mapper.valueToTree(List.of(Map.of("code","A00","subjects",List.of("toan","ly","hoa"))));p.hollandProfile=mapper.createObjectNode();p.admissionDetails=mapper.valueToTree(Map.of("formula","MATH_WEIGHT_2","scale",40,"calculationSupported",true));entityManager.persist(p);entityManager.flush();
+        String input=mapper.writeValueAsString(Map.of("year",2026,"mode","POINTS","scores",Map.of("toan",9,"ly",8,"hoa",7),"page",Map.of("offset",0,"limit",15,"programId",p.id)));
+        mvc.perform(post("/api/recommendations").with(csrf()).contentType("application/json").content(input)).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].rawScore").isEmpty()).andExpect(jsonPath("$.items[0].comparison.eligible").value(false));
+        p.admissionDetails=mapper.valueToTree(Map.of("formula","THPT_STANDARD_30","scale",30,"method","THPT"));entityManager.flush();
+        mvc.perform(post("/api/recommendations").with(csrf()).contentType("application/json").content(input)).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].rawScore").value(24)).andExpect(jsonPath("$.items[0].comparison.eligible").value(false));
+        p.benchmarkHistory=mapper.valueToTree(List.of(Map.of("group","A00","year",2025,"score",25,"sourceUrl","https://example.edu.vn/cutoff/2025","verified",true,"comparable",true)));entityManager.flush();
+        mvc.perform(post("/api/recommendations").with(csrf()).contentType("application/json").content(input)).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].comparison.eligible").value(true)).andExpect(jsonPath("$.items[0].estimate.band").value("BELOW"));
+    }
+    @Test void careerStemScopeIncludesOnlyAtLeastOneStemDomain()throws Exception {
+        var response=mapper.readTree(mvc.perform(get("/api/career-catalog").param("stem","STEM").param("size","100")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        org.assertj.core.api.Assertions.assertThat(response.path("total").asInt()).isPositive();
+        for(var item:response.path("items")){boolean found=false;for(var group:item.path("stemGroups"))if(Set.of("S","T","E","M").contains(group.asText()))found=true;org.assertj.core.api.Assertions.assertThat(found).isTrue();}
     }
     @Test void savedProfileReturnsSubjectScoresAndAdmissionYear() throws Exception {
         var body="{\"schoolName\":\"Trường thử\",\"grade\":\"12\",\"targetYear\":2027,\"scores\":{\"toan\":8.25,\"ly\":7.5},\"revision\":0}";

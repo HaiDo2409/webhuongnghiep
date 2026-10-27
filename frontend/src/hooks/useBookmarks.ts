@@ -5,7 +5,7 @@ import { api } from '@/lib/api';
 import { useBackend } from '@/lib/runtime';
 
 export interface BookmarkItem {
-  id: string; type: 'career' | 'school'; name: string; subtitle?: string; tag?: string; color?: string; savedAt: number;
+  id: string; type: 'career' | 'school' | 'program'; schoolCode?: string; programId?: string; name: string; subtitle?: string; tag?: string; color?: string; savedAt: number;
 }
 const STORAGE_KEY = 'hn_bookmarks';
 const EMPTY: BookmarkItem[] = [];
@@ -17,9 +17,10 @@ const queues = new Map<string, Promise<void>>();
 function guestItems(): BookmarkItem[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
-    return Array.isArray(value) ? value.filter((b): b is BookmarkItem => b && typeof b.id === 'string' && typeof b.name === 'string' && ['career', 'school'].includes(b.type)) : [];
+    return Array.isArray(value) ? value.filter((b): b is BookmarkItem => b && typeof b.id === 'string' && typeof b.name === 'string' && ['career', 'school', 'program'].includes(b.type)) : [];
   } catch { return []; }
 }
+function normalize(items: BookmarkItem[]): BookmarkItem[] { return items.map(item => item.type === 'school' && /^program-[0-9a-f-]{36}$/i.test(item.id) ? { ...item, type: 'program', programId: item.id.slice(8) } : item); }
 function snapshot(key: string) { return snapshots.get(key) ?? EMPTY; }
 function write(key: string, items: BookmarkItem[]) {
   snapshots.set(key, items);
@@ -38,7 +39,7 @@ export function useBookmarks() {
   const bookmarks = useSyncExternalStore(subscribe, () => snapshot(key));
   useEffect(() => {
     if (key === 'guest') {
-      if (!snapshots.has(key)) write(key, guestItems());
+      if (!snapshots.has(key)) write(key, normalize(guestItems()));
       return;
     }
     if (loaded.has(key) || loading.has(key)) return;
@@ -46,8 +47,8 @@ export function useBookmarks() {
     enqueue(key, async () => {
       try {
         const remote = (await api.get<BookmarkItem[]>('/api/me/bookmarks')).data;
-        const merged = new Map(remote.map(item => [item.id, item]));
-        for (const item of guestItems().slice(0, 200)) {
+        const merged = new Map(normalize(remote).map(item => [item.id, item]));
+        for (const item of normalize(guestItems()).slice(0, 200)) {
           if (!merged.has(item.id)) { await api.post('/api/me/bookmarks', item); merged.set(item.id, item); }
         }
         write(key, [...merged.values()]); loaded.add(key); write('guest', []);

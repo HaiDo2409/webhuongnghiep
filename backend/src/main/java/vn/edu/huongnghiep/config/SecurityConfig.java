@@ -15,6 +15,8 @@ import java.util.List;
 
 @Configuration
 public class SecurityConfig {
+    @org.springframework.beans.factory.annotation.Autowired private org.springframework.beans.factory.ObjectProvider<org.springframework.security.oauth2.client.registration.ClientRegistrationRepository> googleClients;
+    @org.springframework.beans.factory.annotation.Autowired private org.springframework.beans.factory.ObjectProvider<vn.edu.huongnghiep.modules.auth.GoogleAccountService> googleAccounts;
     @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(12); }
     @Bean DaoAuthenticationProvider localAuthenticationProvider(LocalUserDetailsService users,PasswordEncoder encoder) {
         var provider=new DaoAuthenticationProvider(users);provider.setPasswordEncoder(encoder);return provider;
@@ -30,7 +32,8 @@ public class SecurityConfig {
                                   CsrfTokenRepository csrfRepository,SecurityContextRepository contexts,
                                   SessionAuthenticationStrategy sessions) throws Exception {
         http.authorizeHttpRequests(auth -> auth
-            .requestMatchers("/api/admin/**", "/api/me/**").authenticated()
+            .requestMatchers("/api/admin/**", "/api/me/**", "/api/teacher/**").authenticated()
+            .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
             .requestMatchers("/api/**", "/error").permitAll()
             .anyRequest().denyAll());
         // The SPA obtains the masked CSRF token from /api/auth/csrf and returns it in the advertised header.
@@ -43,6 +46,12 @@ public class SecurityConfig {
             .authenticationEntryPoint((req, res, ex) -> { res.setStatus(401); res.setContentType("application/json"); res.getWriter().write("{\"message\":\"Bạn cần đăng nhập.\"}"); })
             .accessDeniedHandler((req, res, ex) -> { res.setStatus(403); res.setContentType("application/json"); res.getWriter().write("{\"message\":\"Không có quyền hoặc CSRF token không hợp lệ.\"}"); }));
         http.logout(logout -> logout.logoutUrl("/api/logout").logoutSuccessHandler((req, res, auth) -> res.setStatus(204)));
+        if(googleClients.getIfAvailable()!=null) {
+            var loader=new org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService();
+            http.oauth2Login(oauth -> oauth.clientRegistrationRepository(googleClients.getObject())
+                .userInfoEndpoint(info -> info.oidcUserService(request -> {var google=loader.loadUser(request);googleAccounts.getObject().accept(google);return google;}))
+                .defaultSuccessUrl("/dashboard",true).failureUrl("/login?googleError=1"));
+        }
         return http.build();
     }
 }

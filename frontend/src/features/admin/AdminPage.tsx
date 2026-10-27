@@ -1,3 +1,10 @@
+import { SchoolAccessManager } from './SchoolAccessManager';
+import { MajorCodeEvidence } from '@/features/schools/MajorCodeEvidence';
+import { AdminNavigation } from './AdminNavigation';
+import { adminSection, type AdminSection } from './admin-sections';
+import { StudentStatistics } from './StudentStatistics';
+import { useSearchParams } from 'react-router-dom';
+import { NewsManager } from './NewsManager';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { useBackend } from '@/lib/runtime';
@@ -16,7 +23,12 @@ const groups: Record<string, string[]> = { A00: ['toan', 'ly', 'hoa'], A01: ['to
 const blankProgram = (): Program => ({ id: '', school: '', shortName: '', major: '', majorCode: '', admissionYear: 2026, subjectGroups: [{ code: 'A00', subjects: groups.A00 }], hollandProfile: { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 }, benchmark: null, benchmarkYear: null, sourceUrl: '', verified: false, published: false, revision: 0 });
 
 export function AdminPage() {
-  const [tab, setTab] = useState<'programs' | 'quizzes' | 'careers' | 'schools'>('programs');
+  const [tabParams, setTabParams] = useSearchParams();
+  const tab = adminSection(tabParams.get('tab'));
+  function setTab(value:AdminSection) {
+    setTabParams(previous=>{const next=new URLSearchParams(previous);next.set('tab',value);return next;});
+    setError('');setMessage('');
+  }
   const [schools,setSchools]=useState<ManagedSchool[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [quizzes, setQuizzes] = useState<QuizVersion[]>([]);
@@ -52,7 +64,7 @@ export function AdminPage() {
   const missingGroups = Object.entries(dimensions).filter(([key]) => !questions.some(q => q.type === key));
   const blankQuestions = questions.filter(q => !q.text.trim()).length;
   const latestTemplate = quizzes.filter(q => q.type === quizType).sort((a,b) => b.version - a.version)[0];
-  function useTemplate(q: QuizVersion) {
+  function copyQuizTemplate(q: QuizVersion) {
     setQuizType(q.type); setTitle(q.title); setQuestions(q.questions.map(question => ({ ...question })));
     setError(''); setMessage(`Đã sao chép phiên bản ${q.version} để chỉnh sửa. Bản gốc được giữ nguyên.`);
     quizForm.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -75,9 +87,9 @@ export function AdminPage() {
     {!useBackend && <p>Trang quản trị cần bật kết nối backend sau khi cài PostgreSQL.</p>}
     {error && <p role="alert" className="bg-red-50 text-red-700 p-4 rounded-xl">{error}</p>}
     {message && <p role="status" className="bg-green-50 text-green-700 p-4 rounded-xl">{message}</p>}
-    <div className="flex gap-3 flex-wrap"><Button variant={tab === 'programs' ? 'default' : 'outline'} onClick={() => setTab('programs')}>Ngành và trường</Button><Button variant={tab === 'schools' ? 'default' : 'outline'} onClick={() => setTab('schools')}>Quản lý trường</Button><Button variant={tab === 'quizzes' ? 'default' : 'outline'} onClick={() => setTab('quizzes')}>Bộ trắc nghiệm</Button><Button variant={tab === "careers" ? "default" : "outline"} onClick={() => setTab("careers")}>Dữ liệu nghề & Excel</Button></div>
-    <CatalogTagManager />
-    {tab==='schools'?<SchoolManager onChanged={async()=>{await load();setProgram(blankProgram());}}/>:tab === 'careers' ? <CareerImportPanel /> : tab === 'programs' ? <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-6">
+    <AdminNavigation value={tab} onChange={setTab}/>
+    {tab !== 'news' && tab !== 'statistics' && tab !== 'access' && <CatalogTagManager />}
+    {tab==='access'?<SchoolAccessManager/>:tab==='statistics'?<StudentStatistics/>:tab==='news'?<NewsManager/>:tab==='schools'?<SchoolManager onChanged={async()=>{await load();setProgram(blankProgram());}}/>:tab === 'careers' ? <CareerImportPanel /> : tab === 'programs' ? <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-6">
       <ProgramSchoolList programs={programs} schools={schools} selectedId={program.id} onSelect={p=>setProgram({...p,sourceUrl:p.sourceUrl??''})} onNew={()=>setProgram(blankProgram())}/>
       <div className="min-w-0 space-y-5"><form ref={programForm} className="bg-white border rounded-2xl p-6 space-y-4 min-w-0" onSubmit={e => {
         e.preventDefault(); void action(async () => {
@@ -86,7 +98,9 @@ export function AdminPage() {
         }, 'Đã lưu chương trình.');
       }}>
         <h2 className="text-xl font-semibold">{program.id ? 'Sửa chương trình' : 'Chương trình mới'}</h2>
-        {program.admissionDetails?.workbook&&<WorkbookPoints data={program.admissionDetails.workbook}/>}
+        {program.admissionDetails?.originalImportCode&&<p className="text-sm text-muted-foreground">Mã dòng nhập gốc: {program.admissionDetails.originalImportCode}</p>}
+        <MajorCodeEvidence program={program}/>
+        {program.admissionDetails?.workbook&&<WorkbookPoints data={program.admissionDetails.workbook} administrative/>}
         <label className="form-field">Trường đào tạo<select required value={program.schoolId??''} onChange={e=>{const s=schools.find(v=>v.id===e.target.value);if(s)setProgram(p=>({...p,schoolId:s.id,school:s.name,shortName:s.code}));}}><option value="">Chọn trường đã có hoặc thêm ở mục Quản lý trường</option>{schools.map(s=><option key={s.id} value={s.id}>{s.code} · {s.name}{s.active?'':' · Đang ẩn'}</option>)}</select></label>
         {schools.find(s=>s.id===program.schoolId)?.active===false&&<p className="notice notice-info">Trường đang ẩn. Chương trình sẽ không xuất hiện công khai cho đến khi khôi phục trường.</p>}
         <div className="grid sm:grid-cols-2 gap-4">{([['major', 'Tên ngành'], ['majorCode', 'Mã ngành']] as const).map(([key, label]) => <label key={key}>{label}<input className={inputClass} required maxLength={key === 'majorCode' ? 30 : 255} value={program[key]} onChange={e => setProgram(p => ({ ...p, [key]: e.target.value }))} /></label>)}</div>
@@ -105,7 +119,7 @@ export function AdminPage() {
         <p className="text-sm text-muted-foreground">Bấm Dùng bộ này để chọn phiên bản cho học sinh làm. Mỗi loại có một bộ đang sử dụng; bạn có thể chọn lại bộ cũ. Luôn giữ ít nhất một bộ Holland và một bộ Đa trí tuệ.</p>
         {removedQuizzes.map(q => <div key={q.id} className="bg-secondary rounded-xl p-3 flex flex-wrap gap-3 items-center" role="status"><span>Đã xóa {q.title} · v{q.version}.</span><Button variant="outline" disabled={busy} onClick={() => void action(async () => { await api.post(`/api/admin/quizzes/${q.id}/restore`); setRemovedQuizzes(old => old.filter(item => item.id !== q.id)); }, 'Đã khôi phục bộ câu hỏi.')}>Hoàn tác xóa bộ câu hỏi</Button></div>)}
         {quizzes.map(q => <div className="flex flex-wrap gap-3 items-center border-b py-3" key={q.id}><span className="flex-1 min-w-48">{q.title} · v{q.version} · {q.questions.length} câu · <strong className={q.status === 'PUBLISHED' ? 'text-primary' : 'font-normal'}>{q.status === 'PUBLISHED' ? 'Đang sử dụng' : q.status === 'DRAFT' ? 'Bản nháp' : 'Đã lưu trữ'}</strong></span>
-          <Button variant="outline" disabled={busy} onClick={() => useTemplate(q)}>Dùng làm mẫu</Button>
+          <Button variant="outline" disabled={busy} onClick={() => copyQuizTemplate(q)}>Dùng làm mẫu</Button>
           <Button disabled={busy || q.status === 'PUBLISHED'} aria-label={`${q.status === 'PUBLISHED' ? 'Đang dùng' : 'Dùng'} ${q.title} phiên bản ${q.version}`} onClick={() => void action(() => api.post(`/api/admin/quizzes/${q.id}/publish`, { revision: q.revision }), `Đã chọn ${q.title} phiên bản ${q.version} để sử dụng. Kết quả và lịch sử cũ được giữ nguyên.`)}>{q.status === 'PUBLISHED' ? 'Đang dùng' : 'Dùng bộ này'}</Button>
           <div className="flex flex-col gap-1 items-start"><Button variant="outline" className="text-destructive" disabled={busy || Boolean(deletionReason(q))} aria-label={`Xóa ${q.title} phiên bản ${q.version}`} onClick={() => void removeQuiz(q)}>Xóa bộ câu hỏi</Button>{deletionReason(q) && <span className="text-xs text-muted-foreground max-w-60">{deletionReason(q)}</span>}</div>
         </div>)}
@@ -118,7 +132,7 @@ export function AdminPage() {
         <h2 className="text-xl font-semibold">Tạo phiên bản mới</h2>
         <p className="text-sm text-gray-500">Mỗi lần lưu tạo một bản nháp mới. Phiên bản đã xuất bản giữ nguyên nội dung.</p>
         <label className="block">Loại quiz<select disabled={busy} className={inputClass} value={quizType} onChange={e => { setQuizType(e.target.value as QuizType); setTitle(e.target.value === 'MI' ? 'Đa trí tuệ' : 'Holland RIASEC'); setQuestions([]); setMessage(''); setError(''); }}><option value="HOLLAND">Holland</option><option value="MI">Đa trí tuệ</option></select></label>
-        <div className="flex flex-wrap gap-3">{latestTemplate && <Button type="button" variant="outline" disabled={busy} onClick={() => useTemplate(latestTemplate)}>Sao chép phiên bản {latestTemplate.version}</Button>}<Button type="button" variant="outline" disabled={busy || questions.length > 0} onClick={() => setQuestions(Object.keys(dimensions).map((type,index) => ({ id:index + 1, type, text:'' })))}>Tạo khung đủ {Object.keys(dimensions).length} nhóm</Button></div>
+        <div className="flex flex-wrap gap-3">{latestTemplate && <Button type="button" variant="outline" disabled={busy} onClick={() => copyQuizTemplate(latestTemplate)}>Sao chép phiên bản {latestTemplate.version}</Button>}<Button type="button" variant="outline" disabled={busy || questions.length > 0} onClick={() => setQuestions(Object.keys(dimensions).map((type,index) => ({ id:index + 1, type, text:'' })))}>Tạo khung đủ {Object.keys(dimensions).length} nhóm</Button></div>
         <p className="text-sm text-muted-foreground">Mỗi nhóm cần ít nhất một câu để tính điểm. Bạn có thể sao chép bộ cũ rồi chỉnh sửa, hoặc tạo khung và nhập câu hỏi cho từng nhóm.</p>
         <div className="bg-secondary rounded-xl p-4 text-sm" role="status"><p>{questions.length} câu hỏi · {Object.keys(dimensions).length - missingGroups.length}/{Object.keys(dimensions).length} nhóm đánh giá.</p>{missingGroups.length > 0 && <p>Còn thiếu: {missingGroups.map(([,info]) => info.name).join(', ')}.</p>}{blankQuestions > 0 && <p>Cần nhập nội dung cho {blankQuestions} câu hỏi.</p>}{questions.length > 0 && !missingGroups.length && !blankQuestions && <p>Đã đủ nội dung để lưu bản nháp.</p>}</div>
         <label className="block">Tên bộ câu hỏi<input ref={quizTitle} disabled={busy} className={inputClass} required pattern=".*\S.*" maxLength={255} value={title} onChange={e => setTitle(e.target.value)} /></label>

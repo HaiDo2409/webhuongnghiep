@@ -1,3 +1,4 @@
+import { DataNotice } from '@/components/DataNotice';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowUpRight, Compass, Heart, Menu, X, UserRound, LogOut, LayoutDashboard, ShieldCheck, KeyRound } from 'lucide-react';
@@ -7,6 +8,7 @@ import { SITE_NAME } from '@/lib/brand';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import './design.css';
 import './compass.css';
+import './journey.css';
 
 const links = [
   { to: '/', label: 'Trang chủ' },
@@ -14,6 +16,8 @@ const links = [
   { to: '/truong', label: 'Trường' },
   { to: '/trac-nghiem', label: 'Trắc nghiệm' },
   { to: '/xet-tuyen', label: 'Tra điểm' },
+  { to: '/ban-tin', label: 'Bản tin' },
+  { to: '/cha-me', label: 'Cha mẹ' },
 ];
 export function MainLayout() {
   const auth = useAuth();
@@ -34,7 +38,9 @@ export function MainLayout() {
         <div className="nav-actions">
           <Link className="icon-button saved-link" to="/yeu-thich" aria-label="Danh sách đã lưu"><Heart size={19} strokeWidth={1.6} /></Link>
           {auth?.isAuthenticated ? <DropdownMenu><DropdownMenuTrigger asChild><button className="account-button" aria-label="Mở menu tài khoản"><UserRound size={17} /><span>{auth.user.displayName || 'Tài khoản'}</span></button></DropdownMenuTrigger><DropdownMenuContent align="end" className="account-menu">
-            <DropdownMenuItem asChild><Link to="/dashboard"><LayoutDashboard size={16} />Trang cá nhân</Link></DropdownMenuItem>
+            <DropdownMenuItem asChild><Link to="/dashboard"><LayoutDashboard size={16} />Hồ sơ</Link></DropdownMenuItem>
+            <DropdownMenuItem asChild><Link to="/ket-qua">Kết quả của em</Link></DropdownMenuItem>
+            {auth.user.roles.some(r => ['ADMIN', 'TEACHER'].includes(r)) && <DropdownMenuItem asChild><Link to="/giao-vien">Lớp học & kết quả</Link></DropdownMenuItem>}
             {(auth.user.permissions & 1n) === 1n && <DropdownMenuItem asChild><Link to="/admin"><ShieldCheck size={16} />Quản trị nội dung</Link></DropdownMenuItem>}
             {useBackend && <DropdownMenuItem asChild><Link to="/tai-khoan/doi-mat-khau"><KeyRound size={16} />Đổi mật khẩu</Link></DropdownMenuItem>}
             <DropdownMenuSeparator /><DropdownMenuItem onSelect={() => { void auth.logout(); }}><LogOut size={16} />Đăng xuất</DropdownMenuItem>
@@ -46,6 +52,6 @@ export function MainLayout() {
     </header>
     {!useBackend && <div className="demo-notice">Bạn đang khám phá bản demo với dữ liệu tham khảo.</div>}
     <div id="main-content" className="site-content"><Outlet /></div>
-    {!isQuiz && <footer className="site-footer"><div className="footer-inner"><div><Link className="footer-brand" to="/">Một chút hiểu mình.<br /><span>Nhiều hơn một hướng đi.</span></Link><p>Đồng hành cùng học sinh THPT Chuyên Biên Hòa.</p></div><nav aria-label="Liên kết cuối trang"><Link to="/trac-nghiem">Khám phá bản thân<ArrowUpRight size={15} /></Link><Link to="/xet-tuyen">Tìm ngành & trường<ArrowUpRight size={15} /></Link><Link to="/yeu-thich">Những điều đã lưu<ArrowUpRight size={15} /></Link></nav></div><div className="footer-bottom"><span>© {new Date().getFullYear()} {SITE_NAME} · Chuyên Biên Hòa</span><span>Từng bước nhỏ, đến tương lai của bạn.</span></div></footer>}
+    {!isQuiz && <footer className="site-footer"><div className="footer-inner"><div><Link className="footer-brand" to="/">Một chút hiểu mình.<br /><span>Nhiều hơn một hướng đi.</span></Link><p>Đồng hành cùng học sinh THPT Chuyên Biên Hòa.</p></div><nav aria-label="Liên kết cuối trang"><Link to="/cha-me">Cha mẹ đồng hành<ArrowUpRight size={15}/></Link><Link to="/ket-qua">Kết quả của em<ArrowUpRight size={15}/></Link><Link to="/du-lieu-ca-nhan">Dữ liệu cá nhân<ArrowUpRight size={15}/></Link><Link to="/trac-nghiem">Khám phá bản thân<ArrowUpRight size={15} /></Link><Link to="/truong">Tìm ngành & trường<ArrowUpRight size={15} /></Link><Link to="/yeu-thich">Những điều đã lưu<ArrowUpRight size={15} /></Link></nav></div><div className="footer-data-notice"><DataNotice/></div><div className="footer-bottom"><span>© {new Date().getFullYear()} {SITE_NAME} · Chuyên Biên Hòa</span><span>Từng bước nhỏ, đến tương lai của bạn.</span></div></footer>}
   </div>;
 }

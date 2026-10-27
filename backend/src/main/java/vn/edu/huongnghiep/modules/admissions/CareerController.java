@@ -13,8 +13,8 @@ public class CareerController {
     @GetMapping("/api/careers") Object list() {return careers.findAll().stream().map(c->c.data).toList();}
     @GetMapping("/api/career-catalog") Object search(@RequestParam(defaultValue="") String q,@RequestParam(required=false) String group,
         @RequestParam(required=false) String stem,@RequestParam(required=false) String skill,@RequestParam(required=false) Integer salary,
-        @RequestParam(required=false) UUID quizResultId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="24") int size,HttpSession session) {
-        return catalog.search(q,group,stem,skill,salary,quizResultId,page,size,session);
+        @RequestParam(required=false) UUID quizResultId,@RequestParam(required=false) UUID tagId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="24") int size,HttpSession session) {
+        return catalog.search(q,group,stem,skill,salary,quizResultId,tagId,page,size,session);
     }
     @GetMapping("/api/career-catalog/{id}") Object detail(@PathVariable String id,@RequestParam(required=false) UUID quizResultId,HttpSession session) {return catalog.detail(id,quizResultId,session);}
 }

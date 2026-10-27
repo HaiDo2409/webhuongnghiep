@@ -16,13 +16,13 @@ export function BenchmarkHistoryEditor({ program, onSaved }: { program: Program;
   async function save() {
     if (!data) return;
     setBusy(true); setError(''); setMessage('');
-    try { const response = await api.put<Data>(`/api/admin/programs/${program.id}/benchmarks`, { ...data, revision: program.revision }); setData(response.data); onSaved(response.data.revision); setMessage('Đã lưu lịch sử. Mốc xu hướng chỉ dùng dòng đã kiểm tra nguồn và xác nhận tương thích.'); }
+    try { const response = await api.put<Data>(`/api/admin/programs/${program.id}/benchmarks`, { ...data, revision: program.revision }); setData(response.data); onSaved(response.data.revision); setMessage('Đã lưu lịch sử. So sánh mốc năm trước chỉ dùng dòng đã kiểm tra nguồn và xác nhận tương thích.'); }
     catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   }
   function update(index: number, changes: Partial<BenchmarkPoint>) { setMessage(''); setData(old => old && ({ ...old, points: old.points.map((p, i) => i === index ? { ...p, ...changes } : p) })); }
   return <section className="bg-white border rounded-2xl p-6 space-y-4 lg:col-span-2">
     <h2 className="text-xl font-semibold">Lịch sử điểm chuẩn · {program.shortName} · {program.major}</h2>
-    <p>Chỉ nhập điểm THPT thang 30, ba môn không hệ số. Mỗi tổ hợp cần đủ {program.admissionYear - 1}, {program.admissionYear - 2}, {program.admissionYear - 3}. Không dùng điểm ĐGNL, học bạ hoặc số liệu minh họa vào đây.</p>
+    <p>Chỉ nhập điểm THPT thang 30, ba môn không hệ số. Mỗi tổ hợp dùng mốc năm {program.admissionYear - 1} để so sánh; các năm cũ hơn chỉ lưu tham khảo. Không dùng điểm ĐGNL, học bạ hoặc số liệu minh họa vào đây.</p>
     <p className="text-sm text-muted-foreground">Xác nhận tương thích khi mã ngành, cơ sở, chương trình, phương thức, hệ số và thang điểm có thể so sánh qua các năm. Đổi cách tuyển sinh thì giữ tắt xác nhận.</p>
     {error && <p role="alert" className="notice notice-error">{error} Hãy tải lại trang nếu có người khác vừa cập nhật.</p>}{message && <p role="status" className="notice notice-info">{message}</p>}
     {!data ? <p>Đang tải lịch sử…</p> : <fieldset disabled={busy} className="space-y-4">{data.points.map((point, index) => <div key={index} className="border rounded-xl p-4 space-y-3">

@@ -22,14 +22,17 @@ public class QuizService {
     private final ScoringRegistry scoring;
     private final CurrentActor actor;
     private final AuditService audit;
+    private final UserRepository users;
     public QuizService(QuizVersionRepository versions, QuizResultRepository results, ObjectMapper mapper,
-                       ScoringRegistry scoring, CurrentActor actor, AuditService audit) {
-        this.versions=versions; this.results=results; this.mapper=mapper; this.scoring=scoring; this.actor=actor; this.audit=audit;
+                       ScoringRegistry scoring, CurrentActor actor, AuditService audit,UserRepository users) {
+        this.versions=versions; this.results=results; this.mapper=mapper; this.scoring=scoring; this.actor=actor; this.audit=audit;this.users=users;
     }
     public record QuizDto(UUID id, String type, int version, String title, String status, long revision, List<QuizQuestion> questions) {}
     public record DraftRequest(@NotBlank String type, @NotBlank @Size(max=255) String title,
                                @NotEmpty @Size(max=200) List<@Valid QuizQuestion> questions) {}
-    public record SubmitRequest(@NotNull UUID quizVersionId, @NotNull @Size(max=200) Map<Integer,Integer> answers) {}
+    public record SubmitRequest(@NotNull UUID quizVersionId, @NotNull @Size(max=200) Map<Integer,Integer> answers,UUID attemptId) {
+        public SubmitRequest(UUID quizVersionId,Map<Integer,Integer> answers){this(quizVersionId,answers,null);}
+    }
     public record ResultDto(UUID id, UUID quizVersionId, String type, int version, String title,
                             Object scores, Object normalizedScores, List<String> topCodes, Instant createdAt) {}
     private List<QuizQuestion> questions(QuizVersionEntity q) { return mapper.convertValue(q.questions, new TypeReference<>() {}); }
@@ -83,12 +86,24 @@ public class QuizService {
     public ResultDto submit(SubmitRequest request, HttpSession session) {
         var user=actor.optional();
         var quiz=versions.findById(request.quizVersionId()).orElseThrow(ApiException::missing);
+        if(user!=null&&request.attemptId()!=null) {
+            // Serializes retries for this account; the database unique index is the final guard.
+            users.lockById(user.id).orElseThrow(ApiException::missing);
+            var saved=results.findByUserIdAndAttemptId(user.id,request.attemptId());
+            if(saved.isPresent()) {
+                var previous=saved.get();
+                if(previous.deletedAt!=null)throw ApiException.invalid("Lượt làm này đã được xóa. Hãy bắt đầu một lượt mới.");
+                if(!previous.quizVersionId.equals(quiz.id)||!previous.answers.equals(mapper.valueToTree(request.answers())))
+                    throw ApiException.invalid("Lượt làm đã nộp với nội dung khác. Hãy mở kết quả đã lưu hoặc bắt đầu lượt mới.");
+                return resultDto(previous);
+            }
+        }
         if(quiz.deletedAt!=null) throw ApiException.invalid("Bộ câu hỏi đã được gỡ. Hãy tải lại trang để làm bộ hiện tại.");
         // An archived version may have been loaded while it was published, but never accept a draft.
         Object pinned=session.getAttribute("quiz-version-"+quiz.quizType);
         if (!quiz.status.equals("PUBLISHED") && !(quiz.status.equals("ARCHIVED") && quiz.id.toString().equals(pinned)))
             throw ApiException.invalid("Bộ câu hỏi chưa xuất bản hoặc phiên làm bài đã hết hạn.");
-        String resultKey="quiz-submitted-"+quiz.id;
+        String resultKey="quiz-submitted-"+quiz.id+Objects.toString(request.attemptId(),"");
         var existing=session.getAttribute(resultKey);
         if (existing instanceof String resultId) {
             var previous=results.findById(UUID.fromString(resultId)).orElse(null);
@@ -98,6 +113,7 @@ public class QuizService {
         var scored=scoring.get(quiz.quizType).score(questions(quiz),request.answers());
         var result=new QuizResultEntity(); result.id=UUID.randomUUID();
         result.userId=user==null?null:user.id; result.quizVersionId=quiz.id; result.answers=mapper.valueToTree(request.answers());
+        result.attemptId=user==null?null:request.attemptId();
         result.scores=mapper.valueToTree(scored.scores()); result.normalizedScores=mapper.valueToTree(scored.normalizedScores()); result.createdAt=Instant.now();
         results.save(result); session.setAttribute(resultKey,result.id.toString()); session.setAttribute("quiz-result-"+quiz.quizType,result.id.toString());
         return resultDto(result);
@@ -111,6 +127,12 @@ public class QuizService {
     }
     @Transactional(readOnly=true)
     public List<ResultDto> history() { return results.findTop50ByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(actor.require().id).stream().map(this::resultDto).toList(); }
+    @Transactional(readOnly=true)
+    public Object historyPage(int page) {
+        if(page<0||page>100000)throw ApiException.invalid("Trang không hợp lệ.");
+        var data=results.findByUserIdAndDeletedAtIsNull(actor.require().id,org.springframework.data.domain.PageRequest.of(page,20,org.springframework.data.domain.Sort.by("createdAt","id").descending()));
+        return Map.of("items",data.getContent().stream().map(this::resultDto).toList(),"total",data.getTotalElements(),"page",page);
+    }
     @Transactional(readOnly=true)
     public ResultDto detail(UUID id) {
         var result=results.findByIdAndUserId(id,actor.require().id).orElseThrow(ApiException::missing);

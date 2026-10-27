@@ -1,3 +1,7 @@
+import { ParentsPage } from '@/features/parents/ParentsPage';
+import { MyResultsPage } from '@/features/profile/MyResultsPage';
+import { ClassroomPage } from '@/features/classrooms/ClassroomPage';
+import { PrivacyPage } from '@/pages/privacy';
 import { SchoolDirectory } from '@/features/schools/SchoolDirectory';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { MainLayout } from '@/layouts/MainLayout';
@@ -18,6 +22,7 @@ import { PERMISSION } from '@/lib/permissions';
 import { TracNghiemPage } from '@/pages/trac-nghiem';
 import { XetTuyenPage } from '@/pages/xet-tuyen';
 import { BanTinPage } from '@/pages/ban-tin';
+import { NewsDetailPage } from '@/features/news/NewsDetailPage';
 import { KyNangPage } from '@/pages/ky-nang';
 import { BookmarksPage } from '@/pages/bookmarks';
 import { useBackend } from '@/lib/runtime';
@@ -42,13 +47,14 @@ function App() {
             <Routes>
               {/* ── Public (với MainLayout) ────────────────── */}
               <Route element={<MainLayout />}>
-                <Route path={ROUTES.HOME} element={<LandingPage />} />
+                <Route path="/du-lieu-ca-nhan" element={<PrivacyPage/>}/><Route path="/cha-me" element={<ParentsPage />}/><Route path={ROUTES.HOME} element={<LandingPage />} />
                 <Route path="/nganh-nghe" element={<CareerDirectory />} /><Route path="/truong" element={<SchoolDirectory />} />
 
                 {/* ── Bản đồ Hướng Nghiệp ─────────────────── */}
                 <Route path={ROUTES.TRAC_NGHIEM} element={useBackend ? <BackendQuizPage /> : <TracNghiemPage />} />
                 <Route path={ROUTES.XET_TUYEN} element={useBackend ? <BackendAdmissionsPage /> : <XetTuyenPage />} />
                 <Route path={ROUTES.BAN_TIN} element={<BanTinPage />} />
+                <Route path="/ban-tin/:id" element={<NewsDetailPage />} />
                 <Route path={ROUTES.KY_NANG} element={<KyNangPage />} />
                 <Route path={ROUTES.BOOKMARKS} element={<BookmarksPage />} />
 
@@ -56,10 +62,9 @@ function App() {
                   path={ROUTES.COURSE_DETAIL(':id')}
                   element={
                     <div className="p-8 text-center text-muted-foreground">
-                      <h2 className="text-2xl font-bold mb-4">Course Detail (Đang thi công)</h2>
+                      <h2 className="text-2xl font-bold mb-4">Chưa có nội dung khóa học</h2>
                       <p>
-                        Bạn vừa click vào xem chi tiết khóa học. Component này sẽ do team Frontend
-                        phát triển.
+                        Vui lòng quay lại mục Kỹ năng để khám phá các tài nguyên học tập hiện có.
                       </p>
                     </div>
                   }
@@ -75,7 +80,7 @@ function App() {
               <Route element={<ProtectedRoute />}>
                 <Route element={<MainLayout />}>
                   <Route path={ROUTES.DASHBOARD} element={useBackend ? <ProfileDashboard /> : <Dashboard />} />
-                  <Route path="/dashboard/results/:id" element={<QuizHistoryDetail />} />
+                  <Route path="/ket-qua" element={<MyResultsPage />}/><Route path="/giao-vien" element={<ClassroomPage />}/><Route path="/dashboard/results/:id" element={<QuizHistoryDetail />} />
                   <Route path="/tai-khoan/doi-mat-khau" element={<PasswordSettingsPage />} />
                 </Route>
               </Route>
