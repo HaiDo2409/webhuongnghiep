@@ -1,0 +1,10 @@
+.holland-control{margin-top:20px;border-top:1px solid #cbdedb;padding-top:18px}
+.holland-switch{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:14px;align-items:center;position:relative;cursor:pointer}
+.holland-switch strong{display:block;font-size:15px}.holland-switch small{display:block;font-size:12px;line-height:1.6;margin-top:3px;color:#526c6a}
+.holland-switch input{position:absolute;right:0;width:46px;height:28px;opacity:0;margin:0;cursor:pointer;z-index:1}
+.holland-switch-track{display:block;width:46px;height:28px;padding:3px;border-radius:999px;background:#91a5a3;transition:background .15s}
+.holland-switch-track>span{display:block;width:22px;height:22px;border-radius:50%;background:white;box-shadow:0 1px 3px #0002;transition:transform .15s}
+.holland-switch input:checked+.holland-switch-track{background:#256c68}.holland-switch input:checked+.holland-switch-track>span{transform:translateX(18px)}
+.holland-switch input:focus-visible+.holland-switch-track{outline:3px solid #5268b1;outline-offset:3px}.holland-switch input:disabled+.holland-switch-track{opacity:.5}
+.holland-control-details{margin-top:16px}
+@media(prefers-reduced-motion:reduce){.holland-switch-track,.holland-switch-track>span{transition:none}}

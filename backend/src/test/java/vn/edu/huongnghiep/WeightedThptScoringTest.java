@@ -78,4 +78,26 @@ class WeightedThptScoringTest {
         assertThat(weightedItem.rawScore()).isEqualByComparingTo("31");assertThat(weightedItem.priorityScore()).isEqualByComparingTo("0.90");
         assertThat(weightedItem.admissionScore()).isEqualByComparingTo("31.90");assertThat(weightedItem.scoreScale()).isEqualTo(40);
     }
+    @Test void futureGraduatesReceiveCurrentPriorityOnBothScalesWithoutChangingProgramYear() {
+        var programs=mock(ProgramService.class);var history=mock(BenchmarkHistoryService.class);
+        var service=new RecommendationService(programs,mock(QuizResultRepository.class),mock(QuizVersionRepository.class),mock(RecommendationRunRepository.class),mapper,mock(CurrentActor.class),history,mock(vn.edu.huongnghiep.modules.careers.CareerCatalogService.class));
+        var standard=program("D01",30,"22");var weighted=program("Văn x 2 + Toán + Tiếng Anh",40,"28.5");
+        when(programs.recommendationCandidates(2026)).thenReturn(List.of(standard,weighted));
+        for(int graduationYear:List.of(2026,2027,2028,2030,2100)) {
+            var priority=new PriorityCalculator.Priority(PriorityCalculator.Region.KV1,PriorityCalculator.Category.UT2,graduationYear);
+            var result=service.recommend(new RecommendationService.Request(2026,RecommendationService.Mode.BENCHMARK,null,scores,priority,new RecommendationService.Page(0,5,null,false,null,2026)),new MockHttpSession());
+            var normal=result.items().stream().filter(item->item.program().id().equals(standard.id())).findFirst().orElseThrow();
+            var doubled=result.items().stream().filter(item->item.program().id().equals(weighted.id())).findFirst().orElseThrow();
+            assertThat(normal.priorityScore()).isEqualByComparingTo("1.40");
+            assertThat(normal.admissionScore()).isEqualByComparingTo("25.40");
+            assertThat(doubled.priorityScore()).isEqualByComparingTo("2.10");
+            assertThat(doubled.admissionScore()).isEqualByComparingTo("33.10");
+            assertThat(normal.program().admissionYear()).isEqualTo(2026);
+            assertThat(normal.estimate().reference()).isEqualByComparingTo("22");
+        }
+        var expired=new PriorityCalculator.Priority(PriorityCalculator.Region.KV1,PriorityCalculator.Category.UT2,2024);
+        var result=service.recommend(new RecommendationService.Request(2026,RecommendationService.Mode.POINTS,null,scores,expired,new RecommendationService.Page(0,5,null,false,null,2026)),new MockHttpSession());
+        assertThat(result.items().stream().filter(item->item.program().id().equals(standard.id())).findFirst().orElseThrow().priorityScore()).isEqualByComparingTo("0.80");
+    }
+
 }

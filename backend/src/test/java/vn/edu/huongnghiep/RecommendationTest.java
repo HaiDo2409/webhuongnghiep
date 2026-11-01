@@ -115,4 +115,29 @@ class RecommendationTest {
         assertThat(combined.items().getFirst().program().id()).isEqualTo(missing.id());
         assertThat(combined.items().getFirst().estimate().reference()).isNull();
     }
+    @Test void pointPreferencesKeepEveryProgramAndSortBeforePagingWithoutChangingScores(){
+        var details=mapper.createObjectNode().put("calculationSupported",true);
+        var candidates=new ArrayList<ProgramService.ProgramDto>();var references=new HashMap<UUID,List<BenchmarkHistoryService.Point>>();
+        for(String x:List.of("-2","1","-0.5","0.5","0","0.3","2","-0.1","-1")){
+            var p=program("d"+x,"I");candidates.add(new ProgramService.ProgramDto(p.id(),p.school(),p.shortName(),p.major(),p.majorCode(),2026,p.subjectGroups(),p.hollandProfile(),p.benchmark(),p.benchmarkYear(),null,false,true,0,details,null,null));
+            references.put(p.id(),List.of(new BenchmarkHistoryService.Point("A00",2025,new BigDecimal("25.5").subtract(new BigDecimal(x)),"https://example.edu.vn/2025",true,true)));
+        }
+        when(programs.recommendationCandidates(2026)).thenReturn(candidates);when(history.historyFor(anyCollection())).thenReturn(references);
+        for(var mode:List.of(RecommendationService.Mode.NEAR,RecommendationService.Mode.ABOVE,RecommendationService.Mode.BELOW)){
+            var response=service.recommend(new RecommendationService.Request(2026,mode,null,scores,null,new RecommendationService.Page(0,50,null,false,null,2025)),new MockHttpSession());
+            assertThat(response.total()).isEqualTo(9);assertThat(response.items()).allSatisfy(i->assertThat(i.admissionScore()).isEqualByComparingTo("25.5"));
+            var expected=candidates.stream().sorted(BenchmarkOrder.<ProgramService.ProgramDto>comparator(p->new BigDecimal(p.major().substring(1)),BenchmarkOrder.Preference.valueOf(mode.name())).thenComparing(ProgramService.ProgramDto::major)).map(ProgramService.ProgramDto::id).toList();
+            assertThat(response.items()).extracting(i->i.program().id()).containsExactlyElementsOf(expected);
+            var page=service.recommend(new RecommendationService.Request(2026,mode,null,scores,null,new RecommendationService.Page(3,3,null,false,null,2025)),new MockHttpSession());
+            assertThat(page.items()).extracting(i->i.program().id()).containsExactlyElementsOf(expected.subList(3,6));
+        }
+        verifyNoInteractions(results,versions);
+        var session=new MockHttpSession();var quiz=result("I");session.setAttribute("quiz-result-HOLLAND",quiz.id.toString());
+        for(var preference:BenchmarkOrder.Preference.values()){
+            var combined=service.recommend(new RecommendationService.Request(2026,RecommendationService.Mode.BALANCED,quiz.id,scores,null,new RecommendationService.Page(0,50,null,false,null,2025,preference)),session);
+            var expected=candidates.stream().sorted(BenchmarkOrder.<ProgramService.ProgramDto>comparator(p->new BigDecimal(p.major().substring(1)),preference).thenComparing(ProgramService.ProgramDto::major)).map(ProgramService.ProgramDto::id).toList();
+            assertThat(combined.items()).extracting(i->i.program().id()).containsExactlyElementsOf(expected);
+            assertThat(combined.items()).allSatisfy(i->{assertThat(i.compatibility()).isEqualTo(100);assertThat(i.admissionScore()).isEqualByComparingTo("25.5");});
+        }
+    }
 }

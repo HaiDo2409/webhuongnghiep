@@ -1,6 +1,12 @@
 # Tự khớp nghề và chương trình theo tag
 
-Bộ khởi đầu có **45 tag định hướng**, admin có thể bổ sung. Tag tên ngành cũ đã ngừng sử dụng và không tham gia khớp.
+Bộ chuẩn có **41 tag Nhóm ngành lớn** theo `careers_final (4).xlsx`: 378 nghề, 793 lượt gắn tag. File `Điểm chuẩn 35 trường+công thức tính (1).xlsx` dùng 38 trong 41 tag, mỗi dòng trong 1.275 chương trình có một tag. Admin vẫn có thể bổ sung tag riêng. Cách khớp dưới đây không thay đổi.
+
+`WorkbookTagBootstrap` chạy một lần sau các bước nạp dữ liệu gốc, theo khóa `career-workbook-tags-v1`; dùng tham chiếu đóng gói `seed/workbook-tags-v1.json` kèm checksum hai file. Nghề đối chiếu bằng O*NET-SOC; chương trình bằng phiên bản dữ liệu và dòng Excel, không ghép theo tên gần giống. Thiếu/trùng khóa thì hủy toàn bộ lượt cập nhật. Bước này cũng chạy trên database đã có dữ liệu khi tắt nạp seed; khởi động lại không ghi đè tag admin đã sửa sau cập nhật.
+
+45 tag định hướng cũ (`CURATED`) được ngừng sử dụng. Quan hệ hệ thống cũ của các nghề/chương trình trong file được lưu vào `retired_tag_assignments` trước khi thay. Tag riêng `ADMIN`, ID nghề/chương trình, dữ liệu điểm/công thức, lịch sử, lựa chọn loại trừ đều giữ nguyên. Báo cáo trong `catalog_dataset_upgrades.report` lưu trạng thái trước cập nhật của danh mục tag, quan hệ nghề/chương trình/bản tin và revision để đối chiếu/khôi phục có kiểm soát; không tự ghi đè toàn database từ báo cáo này.
+
+Liên kết bản tin tới tag cũ vẫn được lưu, nhưng tag đã ngừng sử dụng không còn tham gia lọc/gợi ý công khai. Nếu có bản tin gắn tag cũ, admin cần chọn lại tag mới sau đối chiếu nội dung; hai file không cung cấp phân loại cho bản tin nên không tự suy đoán chuyển đổi. Ba nhóm chưa có chương trình: An ninh, Điều tra & Trật tự an toàn; Lâm nghiệp & Bảo tồn thiên nhiên; Quân đội – Công an – An ninh quốc phòng.
 
 ## Thao tác admin
 

@@ -46,6 +46,232 @@ class LocalPostgresTest {
         var result=new QuizResultEntity();result.id=UUID.randomUUID();result.userId=student;result.quizVersionId=version.id;result.createdAt=created;result.deletedAt=deleted?Instant.now():null;result.answers=mapper.createObjectNode();
         var scores=mapper.createObjectNode();var keys=type.equals("HOLLAND")?new vn.edu.huongnghiep.modules.quizzes.domain.HollandScoringStrategy().dimensions():new vn.edu.huongnghiep.modules.quizzes.domain.MIScoringStrategy().dimensions();keys.forEach(k->scores.put(k,values.getOrDefault(k,0.0)));result.scores=scores.deepCopy();result.normalizedScores=scores;entityManager.persist(result);entityManager.flush();return result.id;
     }
+    private com.fasterxml.jackson.databind.node.ObjectNode ruleInput(){
+        var n=mapper.createObjectNode();n.put("schoolId",jdbc.queryForObject("select id::text from schools where active=true limit 1",String.class));n.put("method","THINKING");n.put("year",2026);n.put("name","QA TSA rule");n.put("scope","Nhóm kỹ thuật — dữ liệu thử");n.put("sourceUrl","https://example.org/policy");n.put("notes","Kiểm thử");n.put("scale",30);n.put("precision",2);n.put("formula","tsa*30/100");n.putArray("fields").addObject().put("key","tsa").put("label","Điểm TSA").put("min",0).put("max",100);var c=n.putArray("testCases").addObject().put("name","Điểm giữa").put("expected",24);c.putObject("values").put("tsa",80);return n;
+    }
+    private JsonNode saveRule(com.fasterxml.jackson.databind.node.ObjectNode d)throws Exception {
+        return mapper.readTree(mvc.perform(post("/api/admin/admission-rules").with(localLogin()).with(csrf()).contentType("application/json").content(mapper.createObjectNode().set("definition",d).toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+    @Test void admissionRuleLifecycleIsVersionedAndSnapshotsCalculation()throws Exception{
+        var d=ruleInput();var draft=saveRule(d);String id=draft.path("id").asText(),path="/api/admin/admission-rules/"+id;
+        mvc.perform(get("/api/admissions/custom-rules")).andExpect(jsonPath("$[?(@.id=='"+id+"')]").isEmpty());
+        var published=mapper.readTree(mvc.perform(post(path+"/publish").param("revision",draft.path("revision").asText()).with(localLogin()).with(csrf())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        var calculation=mapper.createObjectNode().put("ruleId",id).put("revision",published.path("revision").asLong());calculation.putObject("values").put("tsa",80);
+        long before=jdbc.queryForObject("select count(*) from recommendation_runs",Long.class);
+        mvc.perform(post("/api/admissions/custom-calculate").with(localLogin()).with(csrf()).contentType("application/json").content(calculation.toString())).andExpect(status().isOk()).andExpect(jsonPath("$.result.score").value(24));
+        entityManager.flush();org.junit.jupiter.api.Assertions.assertEquals(before+1,jdbc.queryForObject("select count(*) from recommendation_runs",Long.class));
+        org.junit.jupiter.api.Assertions.assertEquals("tsa*30/100",jdbc.queryForObject("select input_snapshot->'rule'->'definition'->>'formula' from recommendation_runs where algorithm_version='custom-admission-rule-v1' order by created_at desc limit 1",String.class));
+        var update=mapper.createObjectNode().put("revision",published.path("revision").asLong());update.set("definition",d);
+        mvc.perform(put(path).with(localLogin()).with(csrf()).contentType("application/json").content(update.toString())).andExpect(status().isUnprocessableEntity());
+        var next=saveRule(d);mvc.perform(post("/api/admin/admission-rules/"+next.path("id").asText()+"/publish").param("revision",next.path("revision").asText()).with(localLogin()).with(csrf())).andExpect(status().isOk());
+        mvc.perform(get("/api/admissions/custom-rules")).andExpect(jsonPath("$[?(@.id=='"+id+"')]").isEmpty());
+        mvc.perform(post("/api/admissions/custom-calculate").with(csrf()).contentType("application/json").content(calculation.toString())).andExpect(status().isNotFound());
+        org.junit.jupiter.api.Assertions.assertEquals("ARCHIVED",jdbc.queryForObject("select status from admission_score_rules where id=?",String.class,UUID.fromString(id)));
+    }
+    @Test void admissionRulesCheckAdminCsrfRevisionTestCasesAndSchoolVisibility()throws Exception{
+        var d=ruleInput();var student=statsStudent("rules","Reader","Test","12");var body=mapper.createObjectNode();body.set("definition",d);
+        mvc.perform(get("/api/admin/admission-rules").with(user(student.id.toString()))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/admission-rules").with(user(student.id.toString())).with(csrf()).contentType("application/json").content(body.toString())).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/admission-rules").with(localLogin()).contentType("application/json").content(body.toString())).andExpect(status().isForbidden());
+        d.withArray("testCases").get(0).withObject("/values").put("tsa",70);var saved=saveRule(d);String id=saved.path("id").asText(),path="/api/admin/admission-rules/"+id;
+        mvc.perform(post(path+"/publish").param("revision",saved.path("revision").asText()).with(localLogin()).with(csrf())).andExpect(status().isUnprocessableEntity());
+        body.put("revision",999);mvc.perform(put(path).with(localLogin()).with(csrf()).contentType("application/json").content(body.toString())).andExpect(status().isConflict());
+        d.withArray("testCases").get(0).withObject("/values").put("tsa",80);body.put("revision",saved.path("revision").asLong());body.set("definition",d);
+        var updated=mapper.readTree(mvc.perform(put(path).with(localLogin()).with(csrf()).contentType("application/json").content(body.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        var pub=mapper.readTree(mvc.perform(post(path+"/publish").param("revision",updated.path("revision").asText()).with(localLogin()).with(csrf())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        var calculation=mapper.createObjectNode().put("ruleId",id).put("revision",0);calculation.putObject("values").put("tsa",80);
+        mvc.perform(post("/api/admissions/custom-calculate").with(csrf()).contentType("application/json").content(calculation.toString())).andExpect(status().isConflict());
+        calculation.put("revision",pub.path("revision").asLong());calculation.putObject("values");mvc.perform(post("/api/admissions/custom-calculate").with(csrf()).contentType("application/json").content(calculation.toString())).andExpect(status().isUnprocessableEntity());
+        jdbc.update("update schools set active=false where id=?",UUID.fromString(d.path("schoolId").asText()));
+        mvc.perform(get("/api/admissions/custom-rules")).andExpect(jsonPath("$[?(@.id=='"+id+"')]").isEmpty());
+        mvc.perform(post("/api/admissions/custom-calculate").with(csrf()).contentType("application/json").content(calculation.toString())).andExpect(status().isNotFound());
+    }
+    @Test void admissionRuleKeepsSchoolAndArchivedPolicyHistory()throws Exception{
+        var input=mapper.createObjectNode().put("code","QAR"+UUID.randomUUID().toString().substring(0,8).toUpperCase()).put("name","QA rule school").put("active",true).put("website","https://example.org");
+        var school=mapper.readTree(mvc.perform(post("/api/admin/schools").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        var definition=ruleInput();definition.put("schoolId",school.path("id").asText());var rule=saveRule(definition);
+        mvc.perform(delete("/api/admin/schools/"+school.path("id").asText()).param("revision",school.path("revision").asText()).with(localLogin()).with(csrf())).andExpect(status().isConflict());
+        mvc.perform(post("/api/admin/admission-rules/"+rule.path("id").asText()+"/archive").param("revision",rule.path("revision").asText()).with(localLogin()).with(csrf())).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/admission-rules").with(localLogin())).andExpect(jsonPath("$[?(@.id=='"+rule.path("id").asText()+"')].status").value("ARCHIVED"));
+    }
+    private String uploadPdf() throws Exception {
+        var file=new org.springframework.mock.web.MockMultipartFile("file","Tai lieu.pdf","application/pdf",PdfDocumentTest.pdf(false));
+        return mapper.readTree(mvc.perform(multipart("/api/admin/documents").file(file).with(localLogin()).with(csrf())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("id").asText();
+    }
+    @Test void pdfNewsAccessFollowsPublicationAndKeepsExistingAttachments() throws Exception {
+        String file=uploadPdf(),path="/api/documents/"+file;
+        mvc.perform(get(path)).andExpect(status().isNotFound());
+        mvc.perform(get(path).with(localLogin())).andExpect(status().isOk()).andExpect(content().contentType("application/pdf"));
+        var input=newsInput("PDF fixture","PUBLISHED");input.put("kind","DOCUMENT");input.put("sourceUrl","");input.putArray("documentIds").add(file);
+        var news=createNews(input);String id=news.path("id").asText();
+        mvc.perform(get("/api/news/"+id)).andExpect(jsonPath("$.documents[0].id").value(file));
+        mvc.perform(get(path)).andExpect(status().isOk());
+        mvc.perform(get(path).header("Range","bytes=0-4")).andExpect(status().isPartialContent()).andExpect(content().string("%PDF-"));
+        mvc.perform(get(path)).andExpect(header().string("Content-Security-Policy","frame-ancestors 'self'"));
+        mvc.perform(get(path).param("download","true")).andExpect(header().string("Content-Disposition",org.hamcrest.Matchers.startsWith("attachment;")));
+        input.remove("documentIds");input.put("revision",news.path("revision").asLong());input.put("status","DRAFT");
+        mvc.perform(put("/api/admin/news/"+id).with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk()).andExpect(jsonPath("$.documents[0].id").value(file));
+        mvc.perform(get(path)).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/admin/documents/"+file).with(localLogin()).with(csrf())).andExpect(status().isUnprocessableEntity());
+    }
+    @Test void pdfCourseAccessFollowsWholeParentTreeAndRemoval() throws Exception {
+        String file=uploadPdf(),path="/api/documents/"+file;
+        var group=saveLearning(learningInput("GROUP",null,"PDF group"));String gid=group.path("id").asText();
+        var input=learningInput("COURSE",gid,"PDF course");input.putArray("documentIds").add(file);var course=saveLearning(input);String cid=course.path("id").asText();
+        mvc.perform(get(path)).andExpect(status().isOk());
+        mvc.perform(get("/api/learning-resources")).andExpect(jsonPath("$.skills[?(@.id=='"+gid+"')].children[0].documents[0].id").value(file));
+        jdbc.update("update learning_resources set published=false where id=?",UUID.fromString(gid));
+        mvc.perform(get(path)).andExpect(status().isNotFound());
+        jdbc.update("update learning_resources set published=true,deleted_at=now() where id=?",UUID.fromString(gid));
+        mvc.perform(get(path)).andExpect(status().isNotFound());
+        jdbc.update("update learning_resources set deleted_at=null where id=?",UUID.fromString(gid));
+        mvc.perform(get(path)).andExpect(status().isOk());
+        input.put("revision",course.path("revision").asLong());input.putArray("documentIds");
+        mvc.perform(put("/api/admin/learning-resources/"+cid).with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk());
+        mvc.perform(get(path)).andExpect(status().isNotFound());
+        org.junit.jupiter.api.Assertions.assertEquals(1,jdbc.queryForObject("select count(*) from pdf_documents where id=?",Integer.class,UUID.fromString(file)));
+    }
+    @Test void pdfUploadsRequireAdminCsrfAndRealPdfAndRejectUnknownBindings() throws Exception {
+        var student=statsStudent("pdf","Reader","Test","12");var file=new org.springframework.mock.web.MockMultipartFile("file","fake.pdf","application/pdf","%PDF-fake".getBytes());
+        mvc.perform(multipart("/api/admin/documents").file(file).with(user(student.id.toString())).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(multipart("/api/admin/documents").file(file).with(localLogin())).andExpect(status().isForbidden());
+        mvc.perform(multipart("/api/admin/documents").file(file).with(localLogin()).with(csrf())).andExpect(status().isUnprocessableEntity());
+        String staged=uploadPdf();mvc.perform(delete("/api/admin/documents/"+staged).with(localLogin()).with(csrf())).andExpect(status().isOk());
+        mvc.perform(get("/api/documents/"+staged).with(localLogin())).andExpect(status().isNotFound());
+        var input=newsInput("Missing PDF fixture","PUBLISHED");input.put("kind","DOCUMENT");input.putArray("documentIds");
+        mvc.perform(post("/api/admin/news").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isUnprocessableEntity());
+        input.withArray("documentIds").add(UUID.randomUUID().toString());
+        mvc.perform(post("/api/admin/news").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isUnprocessableEntity());
+        input.putArray("documentIds");for(int i=0;i<11;i++)input.withArray("documentIds").add(UUID.randomUUID().toString());
+        mvc.perform(post("/api/admin/news").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isUnprocessableEntity());
+    }
+    private com.fasterxml.jackson.databind.node.ObjectNode learningInput(String kind,String parent,String name) {
+        var n=mapper.createObjectNode();n.put("kind",kind);n.put("parentId",parent);n.put("name",name);n.put("description","Mô tả khóa học\nCó xuống dòng <script>không thực thi</script>");n.put("category","hoc-bong");n.put("url",kind.equals("PORTAL")?"https://example.org/portal":"");n.put("sortOrder",0);n.put("published",true);n.putArray("resources");return n;
+    }
+    private JsonNode saveLearning(com.fasterxml.jackson.databind.node.ObjectNode input) throws Exception {
+        return mapper.readTree(mvc.perform(post("/api/admin/learning-resources").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+    @Test void learningCoursesKeepSeedAndSupportEditingHidingAndRestore() throws Exception {
+        mvc.perform(get("/api/learning-resources")).andExpect(status().isOk()).andExpect(jsonPath("$.skills[?(@.id=='lap-trinh-ai')]").isNotEmpty()).andExpect(jsonPath("$.portals[?(@.id=='bgddt')]").isNotEmpty());
+        var groupInput=learningInput("GROUP",null,"QA learning group");var group=saveLearning(groupInput);String gid=group.path("id").asText();
+        var courseInput=learningInput("COURSE",gid,"QA learning course");courseInput.withArray("resources").addObject().put("title","Bài một").put("url","https://example.org/lesson").put("platform","Nền tảng tự nhập").put("free",true);
+        var course=saveLearning(courseInput);String cid=course.path("id").asText();
+        mvc.perform(get("/api/learning-resources")).andExpect(jsonPath("$.skills[?(@.id=='"+gid+"')].children[0].resources[0].title").value("Bài một"));
+        groupInput.put("revision",group.path("revision").asLong());groupInput.put("published",false);
+        var hidden=mapper.readTree(mvc.perform(put("/api/admin/learning-resources/"+gid).with(localLogin()).with(csrf()).contentType("application/json").content(groupInput.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        mvc.perform(get("/api/learning-resources")).andExpect(jsonPath("$.skills[?(@.id=='"+gid+"')]").isEmpty());
+        groupInput.put("revision",hidden.path("revision").asLong());groupInput.put("published",true);groupInput.put("parentId",cid);
+        mvc.perform(put("/api/admin/learning-resources/"+gid).with(localLogin()).with(csrf()).contentType("application/json").content(groupInput.toString())).andExpect(status().isUnprocessableEntity());
+        mvc.perform(delete("/api/admin/learning-resources/"+gid).with(localLogin()).with(csrf()).param("revision",hidden.path("revision").asText())).andExpect(status().isOk());
+        long revision=jdbc.queryForObject("select revision from learning_resources where id=?",Long.class,UUID.fromString(gid));
+        var restored=mapper.readTree(mvc.perform(post("/api/admin/learning-resources/"+gid+"/restore").with(localLogin()).with(csrf()).param("revision",String.valueOf(revision))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        groupInput.put("revision",restored.path("revision").asLong());groupInput.putNull("parentId");groupInput.put("published",true);
+        mvc.perform(put("/api/admin/learning-resources/"+gid).with(localLogin()).with(csrf()).contentType("application/json").content(groupInput.toString())).andExpect(status().isOk());
+        mvc.perform(get("/api/learning-resources")).andExpect(jsonPath("$.skills[?(@.id=='"+gid+"')].children[0].resources[0].title").value("Bài một"));
+        courseInput.put("revision",course.path("revision").asLong());courseInput.put("description","Mô tả đã sửa");
+        mvc.perform(put("/api/admin/learning-resources/"+cid).with(localLogin()).with(csrf()).contentType("application/json").content(courseInput.toString())).andExpect(status().isOk()).andExpect(jsonPath("$.description").value("Mô tả đã sửa"));
+        mvc.perform(put("/api/admin/learning-resources/"+cid).with(localLogin()).with(csrf()).contentType("application/json").content(courseInput.toString())).andExpect(status().isConflict());
+    }
+    @Test void learningPortalsValidateLinksAndRequireAdminAndCsrf() throws Exception {
+        var input=learningInput("PORTAL",null,"QA Portal");var student=statsStudent("learning","Học sinh","Test","12");
+        mvc.perform(get("/api/admin/learning-resources").with(user(student.id.toString()))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/learning-resources").with(user(student.id.toString())).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/learning-resources").with(localLogin()).contentType("application/json").content(input.toString())).andExpect(status().isForbidden());
+        for(String bad:List.of("javascript:alert(1)","/relative","https://user:pass@example.org/test","")){
+            input.put("url",bad);mvc.perform(post("/api/admin/learning-resources").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isUnprocessableEntity());
+        }
+        input.put("url","https://example.org/portal");var saved=saveLearning(input);String id=saved.path("id").asText();
+        mvc.perform(get("/api/learning-resources")).andExpect(jsonPath("$.portals[?(@.id=='"+id+"')].url").value("https://example.org/portal"));
+        mvc.perform(delete("/api/admin/learning-resources/"+id).with(localLogin()).with(csrf()).param("revision",saved.path("revision").asText())).andExpect(status().isOk());
+        mvc.perform(get("/api/learning-resources")).andExpect(jsonPath("$.portals[?(@.id=='"+id+"')]").isEmpty());
+    }
+    @Test void chatUnreadIsPerAdminAndAcknowledgesOnlyFetchedMessages() throws Exception {
+        var owner=statsStudent("chatRead","Unread fixture","Test","12");var outsider=statsStudent("chatRead","Other","Test","12");
+        var admin=statsStudent("chatRead","Admin one","Test","12");admin.role="ADMIN";users.saveAndFlush(admin);
+        var second=statsStudent("chatRead","Admin two","Test","12");second.role="ADMIN";users.saveAndFlush(second);
+        String payload=mapper.writeValueAsString(Map.of("body","Tin một","requestId",UUID.randomUUID()));
+        var first=mapper.readTree(mvc.perform(post("/api/me/chat/messages").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(payload)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        mvc.perform(get("/api/admin/chat/"+owner.id+"/messages").with(user(admin.id.toString()))).andExpect(jsonPath("$.conversation.unread_count").value(1));
+        mvc.perform(get("/api/admin/chat/"+owner.id+"/messages").with(user(admin.id.toString()))).andExpect(jsonPath("$.conversation.unread_count").value(1));
+        mvc.perform(post("/api/me/chat/messages").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(Map.of("body","Tin hai đến sau khi tải","requestId",UUID.randomUUID())))).andExpect(status().isOk());
+        String read=mapper.writeValueAsString(Map.of("throughSeq",first.path("seq").asLong()));
+        mvc.perform(post("/api/admin/chat/"+owner.id+"/read").with(user(admin.id.toString())).with(csrf()).contentType("application/json").content(read)).andExpect(jsonPath("$.unread_count").value(1)).andExpect(jsonPath("$.status").value("NEW"));
+        mvc.perform(get("/api/admin/chat/"+owner.id+"/messages").with(user(second.id.toString()))).andExpect(jsonPath("$.conversation.unread_count").value(2));
+        mvc.perform(get("/api/admin/chat/conversations").with(user(admin.id.toString())).param("q","Unread fixture").param("status","UNREAD")).andExpect(jsonPath("$[0].unread_count").value(1));
+        var history=mapper.readTree(mvc.perform(get("/api/admin/chat/"+owner.id+"/messages").with(user(admin.id.toString()))).andReturn().getResponse().getContentAsString());
+        long last=history.path("conversation").path("last_seq").asLong();
+        mvc.perform(post("/api/admin/chat/"+owner.id+"/read").with(user(admin.id.toString())).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(Map.of("throughSeq",last)))).andExpect(jsonPath("$.unread_count").value(0));
+        mvc.perform(post("/api/admin/chat/"+owner.id+"/read").with(user(admin.id.toString())).with(csrf()).contentType("application/json").content(read)).andExpect(jsonPath("$.unread_count").value(0));
+        mvc.perform(post("/api/admin/chat/"+outsider.id+"/read").with(user(admin.id.toString())).with(csrf()).contentType("application/json").content(read)).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get("/api/admin/chat/summary").with(user(owner.id.toString()))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/chat/"+owner.id+"/read").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(read)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/chat/"+owner.id+"/read").with(user(admin.id.toString())).contentType("application/json").content(read)).andExpect(status().isForbidden());
+    }
+    @Test void chatWorkflowIsSharedReopensAndRejectsStaleResolution() throws Exception {
+        var owner=statsStudent("workflow","Workflow fixture","Test","12");var admin=statsStudent("workflow","Admin","Test","12");admin.role="ADMIN";users.saveAndFlush(admin);
+        String original=mapper.writeValueAsString(Map.of("body","Yêu cầu","requestId",UUID.randomUUID()));
+        mvc.perform(post("/api/me/chat/messages").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(original)).andExpect(status().isOk());
+        long revision=jdbc.queryForObject("select revision from feedback_conversations where user_id=?",Long.class,owner.id);
+        long through=jdbc.queryForObject("select last_seq from feedback_conversations where user_id=?",Long.class,owner.id);
+        String progress=mapper.writeValueAsString(Map.of("status","IN_PROGRESS","revision",revision,"throughSeq",through));
+        mvc.perform(post("/api/admin/chat/"+owner.id+"/status").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(progress)).andExpect(status().isForbidden());
+        var changed=mapper.readTree(mvc.perform(post("/api/admin/chat/"+owner.id+"/status").with(user(admin.id.toString())).with(csrf()).contentType("application/json").content(progress)).andExpect(jsonPath("$.status").value("IN_PROGRESS")).andReturn().getResponse().getContentAsString());
+        String resolve=mapper.writeValueAsString(Map.of("status","RESOLVED","revision",changed.path("revision").asLong(),"throughSeq",through));
+        var resolved=mapper.readTree(mvc.perform(post("/api/admin/chat/"+owner.id+"/status").with(user(admin.id.toString())).with(csrf()).contentType("application/json").content(resolve)).andExpect(jsonPath("$.status").value("RESOLVED")).andReturn().getResponse().getContentAsString());
+        mvc.perform(post("/api/me/chat/messages").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(original)).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/chat/conversations").with(user(admin.id.toString())).param("q","Workflow fixture").param("status","RESOLVED")).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(post("/api/me/chat/messages").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(Map.of("body","Hỏi thêm","requestId",UUID.randomUUID())))).andExpect(status().isOk());
+        String stale=mapper.writeValueAsString(Map.of("status","RESOLVED","revision",resolved.path("revision").asLong(),"throughSeq",through));
+        mvc.perform(post("/api/admin/chat/"+owner.id+"/status").with(user(admin.id.toString())).with(csrf()).contentType("application/json").content(stale)).andExpect(status().isConflict());
+        long freshRevision=jdbc.queryForObject("select revision from feedback_conversations where user_id=?",Long.class,owner.id);
+        mvc.perform(post("/api/admin/chat/"+owner.id+"/status").with(user(admin.id.toString())).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(Map.of("status","RESOLVED","revision",freshRevision,"throughSeq",through)))).andExpect(status().isConflict());
+        mvc.perform(get("/api/admin/chat/conversations").with(user(admin.id.toString())).param("q","Workflow fixture").param("status","NEW")).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(post("/api/admin/chat/"+owner.id+"/messages").with(user(admin.id.toString())).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(Map.of("body","Đang hỗ trợ","requestId",UUID.randomUUID())))).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/chat/conversations").with(user(admin.id.toString())).param("q","Workflow fixture").param("status","IN_PROGRESS")).andExpect(jsonPath("$.length()").value(1));
+    }
+    @Test void chatMultiTurnIsPrivateAdminOnlyAndRetrySafe() throws Exception {
+        var owner=statsStudent("chat","Người nhắn","Test","12");var other=statsStudent("chat","Người khác","Test","12");var admin=statsStudent("chat","Admin","Test","12");admin.role="ADMIN";users.saveAndFlush(admin);
+        String body=mapper.writeValueAsString(Map.of("body","Em cần tư vấn", "requestId",UUID.randomUUID()));
+        mvc.perform(post("/api/me/chat/messages").with(csrf()).contentType("application/json").content(body)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/me/chat/messages").with(user(owner.id.toString())).contentType("application/json").content(body)).andExpect(status().isForbidden());
+        var first=mapper.readTree(mvc.perform(post("/api/me/chat/messages").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(body)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        mvc.perform(post("/api/me/chat/messages").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(body)).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(first.path("id").asText()));
+        mvc.perform(get("/api/me/chat/messages").with(user(other.id.toString()))).andExpect(status().isOk()).andExpect(jsonPath("$.messages.length()").value(0));
+        mvc.perform(get("/api/admin/chat/"+owner.id+"/messages").with(user(other.id.toString()))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/chat/conversations").with(user(other.id.toString()))).andExpect(status().isForbidden());
+        for(int n=0;n<2;n++) mvc.perform(post("/api/admin/chat/"+owner.id+"/messages").with(user(admin.id.toString())).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(Map.of("body","Phản hồi "+n,"requestId",UUID.randomUUID())))).andExpect(status().isOk()).andExpect(jsonPath("$.sender_role").value("ADMIN"));
+        mvc.perform(post("/api/admin/chat/"+owner.id+"/messages").with(user(other.id.toString())).with(csrf()).contentType("application/json").content(body)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/me/chat/messages").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(Map.of("body","Em hỏi thêm", "requestId",UUID.randomUUID())))).andExpect(status().isOk());
+        mvc.perform(get("/api/me/chat/messages").with(user(owner.id.toString()))).andExpect(jsonPath("$.messages.length()").value(4));
+        mvc.perform(get("/api/admin/chat/conversations").with(user(admin.id.toString())).param("q","Người nhắn").param("status","PENDING")).andExpect(jsonPath("$[0].id").value(owner.id.toString()));
+        mvc.perform(get("/api/me/chat/messages").with(user(owner.id.toString())).param("after",first.path("seq").asText())).andExpect(jsonPath("$.messages.length()").value(3));
+        mvc.perform(get("/api/me/chat/messages").with(user(owner.id.toString())).param("before","-1")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(post("/api/me/chat/messages").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(Map.of("body"," ", "requestId",UUID.randomUUID())))).andExpect(status().isUnprocessableEntity());
+    }
+    @Test void chatKeepsLegacyQuestionsAndPaginatesHistory() throws Exception {
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from feedback_questions q where not exists(select 1 from feedback_messages m where m.id=md5(q.id::text||':question')::uuid and m.body=q.question and m.legacy_subject=q.subject and m.user_id=q.user_id)",Integer.class)).isZero();
+        var owner=statsStudent("chatHistory","Người nhắn cũ","Test","12");var admin=statsStudent("chatHistory","Admin","Test","12");admin.role="ADMIN";users.saveAndFlush(admin);
+        var legacy=mapper.readTree(mvc.perform(post("/api/me/questions").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content("{\"subject\":\"Tiêu đề cũ\",\"question\":\"Câu hỏi cũ\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        mvc.perform(post("/api/admin/questions/"+legacy.path("id").asText()+"/answer").with(user(admin.id.toString())).with(csrf()).contentType("application/json").content("{\"answer\":\"Trả lời cũ\"}")).andExpect(status().isOk());
+        mvc.perform(get("/api/me/chat/messages").with(user(owner.id.toString()))).andExpect(jsonPath("$.messages[0].legacy_subject").value("Tiêu đề cũ")).andExpect(jsonPath("$.messages[1].body").value("Trả lời cũ"));
+        for(int n=0;n<53;n++)jdbc.update("insert into feedback_messages(id,user_id,sender_id,sender_role,body) values(?,?,?,'USER',?)",UUID.randomUUID(),owner.id,owner.id,"Tin "+n);
+        var recent=mapper.readTree(mvc.perform(get("/api/me/chat/messages").with(user(owner.id.toString()))).andExpect(jsonPath("$.messages.length()").value(50)).andExpect(jsonPath("$.hasMore").value(true)).andReturn().getResponse().getContentAsString());
+        mvc.perform(get("/api/me/chat/messages").with(user(owner.id.toString())).param("before",recent.path("messages").get(0).path("seq").asText())).andExpect(jsonPath("$.messages.length()").value(5)).andExpect(jsonPath("$.hasMore").value(false));
+    }
+    @Test void feedbackRoundTripIsPrivateAndAdminOnly() throws Exception {
+        var owner=statsStudent("feedback","Người hỏi","Test","12");
+        var other=statsStudent("feedback","Người khác","Test","12");
+        var admin=statsStudent("feedback","Admin","Test","12");admin.role="ADMIN";users.saveAndFlush(admin);
+        mvc.perform(post("/api/me/questions").with(user(owner.id.toString())).contentType("application/json").content("{\"subject\":\"Tư vấn\",\"question\":\"Em cần tìm ngành\"}")).andExpect(status().isForbidden());
+        var response=mvc.perform(post("/api/me/questions").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content("{\"subject\":\"Tư vấn\",\"question\":\"Em cần tìm ngành\"}")).andExpect(status().isOk()).andReturn();
+        String id=mapper.readTree(response.getResponse().getContentAsString()).path("id").asText();
+        mvc.perform(get("/api/me/questions").with(user(other.id.toString()))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/admin/questions").with(user(owner.id.toString()))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/questions/"+id+"/answer").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content("{\"answer\":\"Không được phép\"}")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/questions/"+id+"/answer").with(user(admin.id.toString())).with(csrf()).contentType("application/json").content("{\"answer\":\"Em hãy tìm hiểu sở thích trước\"}")).andExpect(status().isOk());
+        mvc.perform(get("/api/me/questions").with(user(owner.id.toString()))).andExpect(status().isOk()).andExpect(jsonPath("$[0].answer").value("Em hãy tìm hiểu sở thích trước"));
+        mvc.perform(post("/api/admin/questions/"+id+"/answer").with(user(admin.id.toString())).with(csrf()).contentType("application/json").content("{\"answer\":\"Ghi đè\"}")).andExpect(status().isConflict());
+    }
     @Test void studentStatisticsCountStudentsLatestPerTypeAndAllAttemptsWithoutGuestsAdminsOrTrash()throws Exception {
         String prefix="stats-"+UUID.randomUUID();String school="Trường "+prefix;
         var a=statsStudent(prefix,"An",school,"12A");var b=statsStudent(prefix,"Bình",school,"12A");var c=statsStudent(prefix,"Chưa làm",school,"12A");c.active=false;users.saveAndFlush(c);
@@ -120,6 +346,37 @@ class LocalPostgresTest {
     }
     private JsonNode createNews(com.fasterxml.jackson.databind.node.ObjectNode input)throws Exception {
         return mapper.readTree(mvc.perform(post("/api/admin/news").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+    @Test void newsVideoModePersistsAndLinkModeAcceptsExternalVideos() throws Exception {
+        var input=newsInput("Video modes fixture","PUBLISHED");input.put("kind","VIDEO");input.put("videoUrl","https://example.org/video/123");input.put("videoMode","LINK");
+        var saved=createNews(input);String id=saved.path("id").asText();
+        mvc.perform(get("/api/news/"+id)).andExpect(status().isOk()).andExpect(jsonPath("$.videoMode").value("LINK")).andExpect(jsonPath("$.videoUrl").value("https://example.org/video/123"));
+        input.put("revision",saved.path("revision").asLong());input.put("videoMode","EMBED");
+        mvc.perform(put("/api/admin/news/"+id).with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isUnprocessableEntity());
+        input.put("videoUrl","https://youtu.be/M7lc1UVf-VE");
+        var embedded=mapper.readTree(mvc.perform(put("/api/admin/news/"+id).with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        input.put("revision",embedded.path("revision").asLong());input.put("videoMode","LINK");
+        mvc.perform(put("/api/admin/news/"+id).with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk()).andExpect(jsonPath("$.videoMode").value("LINK"));
+        input.put("videoMode","BAD");
+        mvc.perform(put("/api/admin/news/"+id).with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isUnprocessableEntity());
+        input.put("videoMode","LINK");input.put("videoUrl","javascript:alert(1)");
+        mvc.perform(put("/api/admin/news/"+id).with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isUnprocessableEntity());
+    }
+    @Test void newsYouTubeRoundTripValidationAndVisibility() throws Exception {
+        var input=newsInput("YouTube fixture","DRAFT");input.put("kind","VIDEO");input.put("sourceUrl","");input.put("videoUrl","https://youtu.be/M7lc1UVf-VE?si=test");
+        var draft=createNews(input);String id=draft.path("id").asText();
+        org.assertj.core.api.Assertions.assertThat(draft.path("videoUrl").asText()).isEqualTo("https://www.youtube.com/watch?v=M7lc1UVf-VE");
+        mvc.perform(get("/api/news/"+id)).andExpect(status().isNotFound());
+        input.put("revision",draft.path("revision").asLong());input.put("status","PUBLISHED");input.put("publishedAt",Instant.now().minusSeconds(60).toString());
+        var published=mapper.readTree(mvc.perform(put("/api/admin/news/"+id).with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        mvc.perform(get("/api/news/"+id)).andExpect(status().isOk()).andExpect(jsonPath("$.videoUrl").value("https://www.youtube.com/watch?v=M7lc1UVf-VE"));
+        mvc.perform(get("/api/news").param("q","YouTube fixture")).andExpect(jsonPath("$.items[0].videoUrl").value("https://www.youtube.com/watch?v=M7lc1UVf-VE"));
+        input.put("videoUrl","https://youtube.com.evil.org/watch?v=M7lc1UVf-VE");input.put("revision",published.path("revision").asLong());
+        mvc.perform(put("/api/admin/news/"+id).with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isUnprocessableEntity());
+        input.put("videoUrl","");input.put("kind","ARTICLE");input.put("sourceUrl","https://example.org/original");
+        mvc.perform(put("/api/admin/news/"+id).with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk()).andExpect(jsonPath("$.videoUrl").value(""));
+        mvc.perform(post("/api/admin/news").with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/admin/news").with(localLogin()).contentType("application/json").content(input.toString())).andExpect(status().isForbidden());
     }
     @Test void newsDraftsSchedulesArchivesAndDeletesNeverLeakThroughPublicEndpoints()throws Exception {
         var input=newsInput("News lifecycle fixture", "DRAFT");input.put("featured",true);input.put("deadline",Instant.now().plusSeconds(86400).toString());var draft=createNews(input);String id=draft.path("id").asText();
@@ -464,8 +721,110 @@ class LocalPostgresTest {
         var u=new UserEntity();u.id=UUID.randomUUID();u.localUsername="test_"+UUID.randomUUID().toString().substring(0,16);u.passwordHash=encoder.encode("Fixture-password");u.email="test@example.invalid";
         u.displayName="Test admin";u.role="ADMIN";u.active=true;u.createdAt=Instant.now();users.saveAndFlush(u);subject=u.localUsername;
     }
-    @Test void workbookDatasetHas35Schools1275RowsAnd45ActiveOrientationTags() throws Exception {
-        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from catalog_tags where active",Long.class)).isEqualTo(45);
+    private com.fasterxml.jackson.databind.node.ObjectNode examRequest(String exam,int score){return mapper.createObjectNode().put("exam",exam).put("score",score).put("referenceYear",2026).put("query","").put("sort","SCORE").put("offset",0).put("limit",15);}
+    private JsonNode examResults(com.fasterxml.jackson.databind.node.ObjectNode request)throws Exception{
+        return mapper.readTree(mvc.perform(post("/api/admissions/exam-recommendations").with(csrf()).contentType("application/json").content(request.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+    @Test void finalExamRecommendationsUseDirectScoresCorrectMethodAndStablePaging()throws Exception{
+        for(var test:List.of(Map.entry("HSA",430),Map.entry("TSA",426))){
+            var request=examRequest(test.getKey(),80);var first=examResults(request);
+            org.assertj.core.api.Assertions.assertThat(first.path("total").asInt()).isEqualTo(test.getValue());
+            org.assertj.core.api.Assertions.assertThat(first.path("scale").asInt()).isEqualTo(test.getKey().equals("HSA")?150:100);
+            Set<String> ids=new HashSet<>();java.math.BigDecimal previous=null;
+            for(int offset=0;offset<test.getValue();offset+=50){request.put("offset",offset).put("limit",50);var page=examResults(request);
+                for(var item:page.path("items")){
+                    org.assertj.core.api.Assertions.assertThat(ids.add(item.path("program").path("id").asText())).isTrue();
+                    var diff=item.path("difference").decimalValue();org.assertj.core.api.Assertions.assertThat(diff).isEqualByComparingTo(new java.math.BigDecimal("80").subtract(item.path("cutoff").decimalValue()));
+                    if(previous!=null)org.assertj.core.api.Assertions.assertThat(vn.edu.huongnghiep.modules.admissions.BenchmarkOrder.<java.math.BigDecimal>comparator(x->x,vn.edu.huongnghiep.modules.admissions.BenchmarkOrder.Preference.NEAR).compare(previous,diff)).isLessThanOrEqualTo(0);previous=diff;
+                    org.assertj.core.api.Assertions.assertThat(item.path("program").path("shortName").asText()).isNotEqualTo("HUST");
+                }
+            }
+            org.assertj.core.api.Assertions.assertThat(ids).hasSize(test.getValue());
+        }
+        var filtered=examRequest("HSA",100).put("query","ngoai thuong").put("band","BELOW");var response=examResults(filtered);
+        for(var item:response.path("items"))org.assertj.core.api.Assertions.assertThat(item.path("program").path("shortName").asText()).isEqualTo("FTU");
+        org.assertj.core.api.Assertions.assertThat(response.path("total").asInt()).isEqualTo(37);
+        org.assertj.core.api.Assertions.assertThat(response.path("items").get(0).path("cutoff").decimalValue()).isEqualByComparingTo("52");
+        for(String preference:List.of("NEAR","ABOVE","BELOW")){
+            var high=examResults(examRequest("HSA",134).put("band",preference));org.assertj.core.api.Assertions.assertThat(high.path("total").asInt()).isEqualTo(430);
+            org.assertj.core.api.Assertions.assertThat(high.path("items").get(0).path("cutoff").decimalValue()).isEqualByComparingTo(preference.equals("BELOW")?"52":"129");
+        }
+        org.assertj.core.api.Assertions.assertThat(examResults(examRequest("TSA",80).put("query","HUST")).path("total").asInt()).isZero();
+    }
+    @Test void finalExamValidationCsrfOwnershipSnapshotsAndHiddenSchools()throws Exception{
+        var request=examRequest("TSA",80);
+        mvc.perform(post("/api/admissions/exam-recommendations").contentType("application/json").content(request.toString())).andExpect(status().isForbidden());
+        for(var invalid:List.of(request.deepCopy().put("score",101),request.deepCopy().put("score",-1),request.deepCopy().put("score",80.001),request.deepCopy().put("exam","SPT"),request.deepCopy().put("referenceYear",2025),request.deepCopy().put("limit",51),request.deepCopy().put("offset",-1),request.deepCopy().put("sort","HOLLAND"))){
+            mvc.perform(post("/api/admissions/exam-recommendations").with(csrf()).contentType("application/json").content(invalid.toString())).andExpect(status().is4xxClientError());
+        }
+        var student=statsStudent("exam","Private","Test","12");var result=statsAttempt(student.id,"HOLLAND",Instant.now(),Map.of("R",80.0),false);request.put("quizResultId",result.toString());
+        mvc.perform(post("/api/admissions/exam-recommendations").with(localLogin()).with(csrf()).contentType("application/json").content(request.toString())).andExpect(status().isNotFound());
+        for(String sort:List.of("HOLLAND","BALANCED")){
+            request.put("sort",sort);
+            var personalized=mapper.readTree(mvc.perform(post("/api/admissions/exam-recommendations").with(user(student.id.toString())).with(csrf()).contentType("application/json").content(request.toString())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+            org.assertj.core.api.Assertions.assertThat(personalized.path("total").asInt()).isEqualTo(426);
+            for(var item:personalized.path("items"))org.assertj.core.api.Assertions.assertThat(item.path("difference").decimalValue()).isEqualByComparingTo(new java.math.BigDecimal("80").subtract(item.path("cutoff").decimalValue()));
+        }
+        request.put("sort","SCORE");
+        request.remove("quizResultId");var first=examResults(request);UUID school=UUID.fromString(first.path("items").get(0).path("program").path("schoolId").asText());
+        entityManager.find(SchoolEntity.class,school).active=false;entityManager.flush();var after=examResults(request);org.assertj.core.api.Assertions.assertThat(after.path("total").asInt()).isLessThan(426);
+        for(var item:after.path("items"))org.assertj.core.api.Assertions.assertThat(item.path("program").path("schoolId").asText()).isNotEqualTo(school.toString());
+        long count=jdbc.queryForObject("select count(*) from recommendation_runs",Long.class);
+        mvc.perform(post("/api/admissions/exam-recommendations").with(localLogin()).with(csrf()).contentType("application/json").content(request.toString())).andExpect(status().isOk());entityManager.flush();
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from recommendation_runs",Long.class)).isEqualTo(count+1);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select (result_snapshot->>'score')::numeric from recommendation_runs where algorithm_version='final-exam-cutoff-sort-2026-v3' order by created_at desc limit 1",java.math.BigDecimal.class)).isEqualByComparingTo("80");
+    }
+    @Test void workbookTagsExactlyMatchReferenceAssignments()throws Exception {
+        JsonNode source;try(var in=new org.springframework.core.io.ClassPathResource("seed/workbook-tags-v1.json").getInputStream()){source=mapper.readTree(in);}
+        for(var row:source.path("careers")){
+            var expected=new ArrayList<String>();row.path("tags").forEach(t->expected.add(t.asText()));
+            var actual=jdbc.queryForList("select t.name from career_tags ct join catalog_tags t on t.id=ct.tag_id join careers c on c.id=ct.career_id where c.onet_code=? and t.active",String.class,row.path("onetCode").asText());
+            org.assertj.core.api.Assertions.assertThat(actual).containsExactlyInAnyOrderElementsOf(expected);
+        }
+        for(var row:source.path("programs")){
+            var actual=jdbc.queryForList("select t.name from program_tags pt join catalog_tags t on t.id=pt.tag_id join programs p on p.id=pt.program_id where p.admission_details->'workbook'->>'datasetVersion'='admissions-35-schools-v1' and p.admission_details->'workbook'->>'sourceRow'=? and t.active",String.class,row.path("sourceRow").asText());
+            org.assertj.core.api.Assertions.assertThat(actual).containsExactly(row.path("tag").asText());
+        }
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from career_tags ct join catalog_tags t on t.id=ct.tag_id where t.active",Long.class)).isEqualTo(793);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from program_tags pt join catalog_tags t on t.id=pt.tag_id join programs p on p.id=pt.program_id where t.active and p.admission_details->'workbook'->>'datasetVersion'='admissions-35-schools-v1'",Long.class)).isEqualTo(1275);
+        mvc.perform(get("/api/career-catalog/"+careerRecords.findByOnetCode("11-1011.00").orElseThrow().id)).andExpect(status().isOk()).andExpect(jsonPath("$.tags.length()").value(3));
+    }
+    @Test void workbookTagUpgradeArchivesOldLinksPreservesAdminNewsAndExclusionsAndIsIdempotent()throws Exception {
+        jdbc.update("delete from catalog_dataset_upgrades where dataset_key='career-workbook-tags-v1'");
+        String career=careerRecords.findByOnetCode("11-1011.00").orElseThrow().id;
+        UUID program=jdbc.queryForObject("select id from programs order by id limit 1",UUID.class);
+        UUID old=jdbc.queryForObject("select id from catalog_tags where origin='CURATED' order by code limit 1",UUID.class);
+        UUID custom=createTestTag("Admin retained "+UUID.randomUUID());
+        jdbc.update("update catalog_tags set active=true where id=?",old);
+        jdbc.update("insert into career_tags values (?,?) on conflict do nothing",career,old);
+        jdbc.update("insert into career_tags values (?,?)",career,custom);
+        jdbc.update("insert into program_tags values (?,?)",program,custom);
+        jdbc.update("insert into career_program_decisions values (?,?,'EXCLUDE') on conflict do nothing",career,program);
+        UUID news=jdbc.queryForObject("select id from news_posts order by id limit 1",UUID.class);
+        jdbc.update("insert into news_tags values (?,?) on conflict do nothing",news,old);
+        var careerBefore=jdbc.queryForList("select * from careers order by id");
+        var programBefore=jdbc.queryForList("select * from programs order by id");
+        var exclusions=jdbc.queryForList("select * from career_program_decisions order by career_id,program_id");
+        var newsBefore=jdbc.queryForList("select * from news_tags order by post_id,tag_id");
+        var bootstrap=new vn.edu.huongnghiep.modules.careers.WorkbookTagBootstrap(jdbc,mapper);
+        bootstrap.run(null);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForList("select * from careers order by id")).isEqualTo(careerBefore);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForList("select * from programs order by id")).isEqualTo(programBefore);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForList("select * from career_program_decisions order by career_id,program_id")).isEqualTo(exclusions);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForList("select * from news_tags order by post_id,tag_id")).isEqualTo(newsBefore);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select active from catalog_tags where id=?",Boolean.class,old)).isFalse();
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from career_tags where career_id=? and tag_id=?",Long.class,career,custom)).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from program_tags where program_id=? and tag_id=?",Long.class,program,custom)).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from retired_tag_assignments where entity_type='CAREER' and entity_id=? and tag_id=?",Long.class,career,old)).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select report->'before'->'news_tags' from catalog_dataset_upgrades where dataset_key='career-workbook-tags-v1'",String.class)).isNotBlank();
+        jdbc.update("update catalog_tags set active=false where origin='WORKBOOK'");
+        var assignments=jdbc.queryForList("select * from tag_assignment_versions order by entity_type,entity_id");
+        bootstrap.run(null);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from catalog_tags where origin='WORKBOOK' and active",Long.class)).isZero();
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForList("select * from tag_assignment_versions order by entity_type,entity_id")).isEqualTo(assignments);
+    }
+    @Test void workbookDatasetHas35Schools1275RowsAnd41ActiveWorkbookTags() throws Exception {
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from catalog_tags where active",Long.class)).isEqualTo(41);
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from programs where admission_details->'workbook'->>'datasetVersion'='admissions-35-schools-v1'",Long.class)).isEqualTo(1275);
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from programs where admission_details->'workbook'->>'duplicateName'='true'",Long.class)).isEqualTo(12);
         mvc.perform(get("/api/schools")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(35));

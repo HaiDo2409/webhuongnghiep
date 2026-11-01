@@ -1,3 +1,4 @@
+import { QuestionsPage } from '@/features/feedback/QuestionsPage';
 import { ParentsPage } from '@/features/parents/ParentsPage';
 import { MyResultsPage } from '@/features/profile/MyResultsPage';
 import { ClassroomPage } from '@/features/classrooms/ClassroomPage';
@@ -47,7 +48,7 @@ function App() {
             <Routes>
               {/* ── Public (với MainLayout) ────────────────── */}
               <Route element={<MainLayout />}>
-                <Route path="/du-lieu-ca-nhan" element={<PrivacyPage/>}/><Route path="/cha-me" element={<ParentsPage />}/><Route path={ROUTES.HOME} element={<LandingPage />} />
+                <Route path="/hoi-dap" element={<QuestionsPage/>}/><Route path="/du-lieu-ca-nhan" element={<PrivacyPage/>}/><Route path="/cha-me" element={<ParentsPage />}/><Route path={ROUTES.HOME} element={<LandingPage />} />
                 <Route path="/nganh-nghe" element={<CareerDirectory />} /><Route path="/truong" element={<SchoolDirectory />} />
 
                 {/* ── Bản đồ Hướng Nghiệp ─────────────────── */}
@@ -97,7 +98,7 @@ function App() {
               {/* ── Admin (cần quyền admin) ────────────────── */}
               <Route element={<ProtectedRoute requiredPermission={PERMISSION.ADMIN} />}>
                 <Route element={<MainLayout />}>
-                  <Route path={ROUTES.ADMIN_DASHBOARD} element={<AdminPage />} />
+                  <Route path="/admin/hoi-dap" element={<QuestionsPage admin/>}/><Route path={ROUTES.ADMIN_DASHBOARD} element={<AdminPage />} />
                 </Route>
               </Route>
 

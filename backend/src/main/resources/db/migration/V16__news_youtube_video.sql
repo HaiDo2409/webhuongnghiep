@@ -1,0 +1,1 @@
+ALTER TABLE news_posts ADD COLUMN video_url VARCHAR(2000) NOT NULL DEFAULT '';

@@ -13,9 +13,9 @@ export interface Priority { region: 'KV1' | 'KV2NT' | 'KV2' | 'KV3'; category: '
 export interface RecommendationItem { scoreScale?:number; program: Program; compatibility: number | null; rawScore: number | null; bestGroup: string | null; rawDifference: number | null; reasons: string[]; priorityScore: number | null; admissionScore: number | null; estimate: HistoryEstimate; comparison?: {eligible:boolean;note:string} }
 export interface AdmissionPolicy { id: string; year: number; school: string; method: 'APTITUDE' | 'COMBINED'; title: string; exam: string; scale: number; formula: string; sourceUrl: string; version: string }
 export interface SchoolScoreResult { policy: AdmissionPolicy; baseScore: number; certificateScore: number | null; priorityScore: number; totalScore: number; declaredRequirementsMet: boolean; checks: { label: string; passed: boolean }[]; steps: string[]; notes: string[] }
-export interface RecommendationPage { offset: number; limit: number; major?: string; verifiedOnly?: boolean; programId?: string | null; referenceYear?: number }
+export interface RecommendationPage { offset: number; limit: number; major?: string; verifiedOnly?: boolean; programId?: string | null; referenceYear?: number; preference?: 'NEAR' | 'ABOVE' | 'BELOW' }
 export interface RecommendationResponse { id: string; items: RecommendationItem[]; calculationNote: string; total: number; offset: number; hasMore: boolean }
-export type RankingMode = 'POINTS' | 'INTEREST' | 'COMBINED' | 'BENCHMARK' | 'BALANCED';
+export type RankingMode = 'POINTS' | 'INTEREST' | 'COMBINED' | 'BENCHMARK' | 'BALANCED' | 'NEAR' | 'ABOVE' | 'BELOW';
 export interface StudentProfile { schoolName: string; educationLevel: import('./education').EducationLevel; grade: string; targetYear: number; scores: Record<string, number> }
 export interface ProfileResponse { data: Partial<StudentProfile>; revision: number }
 export const subjectLabels: Record<string, string> = { toan: 'Toán', ly: 'Vật lý', hoa: 'Hóa học', sinh: 'Sinh học', tin: 'Tin học', van: 'Ngữ văn', anh: 'Tiếng Anh', su: 'Lịch sử', dia: 'Địa lý' };

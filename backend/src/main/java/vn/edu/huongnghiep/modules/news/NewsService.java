@@ -18,16 +18,18 @@ import vn.edu.huongnghiep.shared.*;
 @Service
 @Transactional(readOnly=true)
 public class NewsService {
+    private final vn.edu.huongnghiep.modules.documents.DocumentService documents;
     private final JdbcTemplate jdbc; private final ObjectMapper mapper; private final CurrentActor actor; private final AuditService audit;
     private static final String VISIBLE="n.deleted_at is null and n.status='PUBLISHED' and n.published_at<=now()";
-    public NewsService(JdbcTemplate jdbc,ObjectMapper mapper,CurrentActor actor,AuditService audit){this.jdbc=jdbc;this.mapper=mapper;this.actor=actor;this.audit=audit;}
-    public record Input(Long revision,String title,String summary,String body,String category,String kind,String status,boolean original,String sourceName,String sourceUrl,String imageUrl,boolean featured,Integer admissionYear,Instant publishedAt,Instant deadline,List<UUID> schoolIds,List<UUID> programIds,List<UUID> tagIds){}
+    public NewsService(JdbcTemplate jdbc,ObjectMapper mapper,CurrentActor actor,AuditService audit,vn.edu.huongnghiep.modules.documents.DocumentService documents){this.documents=documents;this.jdbc=jdbc;this.mapper=mapper;this.actor=actor;this.audit=audit;}
+    public record Input(Long revision,String title,String summary,String body,String category,String kind,String status,boolean original,String sourceName,String sourceUrl,String imageUrl,String videoUrl,String videoMode,boolean featured,Integer admissionYear,Instant publishedAt,Instant deadline,List<UUID> schoolIds,List<UUID> programIds,List<UUID> tagIds,List<UUID> documentIds){}
     public record Page(List<ObjectNode> items,long total,int page,int size){}
 
     private ObjectNode row(ResultSet rs,int index)throws SQLException {
         var n=mapper.createObjectNode();
         for(String field:List.of("id","title","summary","body","category","kind","status"))n.put(field,rs.getString(field));
         n.put("sourceName",rs.getString("source_name"));n.put("sourceUrl",rs.getString("source_url"));n.put("imageUrl",rs.getString("image_url"));
+        n.put("videoUrl",rs.getString("video_url"));n.put("videoMode",rs.getString("video_mode"));
         n.put("original",rs.getBoolean("original"));n.put("featured",rs.getBoolean("featured"));n.put("revision",rs.getLong("revision"));
         if(rs.getObject("admission_year")!=null)n.put("admissionYear",rs.getInt("admission_year"));
         for(String field:List.of("published_at","deadline","updated_at")){var time=rs.getTimestamp(field);if(time!=null)n.put(switch(field){case "published_at"->"publishedAt";case "updated_at"->"updatedAt";default->field;},time.toInstant().toString());}
@@ -51,7 +53,7 @@ public class NewsService {
     }
     public ObjectNode detail(UUID id,boolean admin){
         if(admin)actor.admin();var rows=jdbc.query("select n.* from news_posts n where n.id=? and "+(admin?"n.deleted_at is null":VISIBLE),this::row,id);
-        if(rows.isEmpty())throw ApiException.missing();var node=rows.getFirst();
+        if(rows.isEmpty())throw ApiException.missing();var node=rows.getFirst();node.set("documents",mapper.valueToTree(documents.news(id)));
         node.set("schools",mapper.valueToTree(jdbc.queryForList("select s.id,s.code,s.name from news_schools l join schools s on s.id=l.school_id where l.post_id=?"+(admin?"":" and s.active")+" order by s.name",id)));
         node.set("programs",mapper.valueToTree(jdbc.queryForList("select p.id,p.major,p.admission_year as year,s.code as school_code from news_programs l join programs p on p.id=l.program_id join schools s on s.id=p.school_id where l.post_id=?"+(admin?"":" and p.published and s.active")+" order by s.code,p.major",id)));
         node.set("tags",mapper.valueToTree(jdbc.queryForList("select t.id,t.code,t.name from news_tags l join catalog_tags t on t.id=l.tag_id where l.post_id=?"+(admin?"":" and t.active")+" order by t.name",id)));
@@ -79,10 +81,22 @@ public class NewsService {
     public ObjectNode save(UUID id,Input in){
         var admin=actor.admin();if(in==null)throw ApiException.invalid("Thiếu dữ liệu bài viết.");
         String title=text(in.title(),240,"Tiêu đề",true),summary=text(in.summary(),1000,"Tóm tắt",true),body=text(in.body(),50000,"Nội dung",false);
-        if(!Set.of("ADMISSIONS","SCHOLARSHIP","CAREER","EXPERIENCE","EVENT").contains(Objects.toString(in.category(),""))||!Set.of("ARTICLE","VIDEO").contains(Objects.toString(in.kind(),""))||!Set.of("DRAFT","PUBLISHED","ARCHIVED").contains(Objects.toString(in.status(),"")))throw ApiException.invalid("Chuyên mục, loại bài hoặc trạng thái không hợp lệ.");
+        if(!Set.of("ADMISSIONS","SCHOLARSHIP","CAREER","EXPERIENCE","EVENT").contains(Objects.toString(in.category(),""))||!Set.of("ARTICLE","VIDEO","DOCUMENT").contains(Objects.toString(in.kind(),""))||!Set.of("DRAFT","PUBLISHED","ARCHIVED").contains(Objects.toString(in.status(),"")))throw ApiException.invalid("Chuyên mục, loại bài hoặc trạng thái không hợp lệ.");
         String source=url(in.sourceUrl(),"Đường dẫn nguồn"),image=url(in.imageUrl(),"Ảnh đại diện"),name=text(in.sourceName(),200,"Tên nguồn/tác giả",false);
+        String videoMode=in.videoMode()==null?"EMBED":in.videoMode();
+        if(!Set.of("EMBED","LINK").contains(videoMode))throw ApiException.invalid("Chọn nhúng video hoặc đường dẫn tới video.");
+        String video=url(in.videoUrl(),"Đường dẫn video");
+        if(!video.isBlank()) {
+            if("EMBED".equals(videoMode)) {
+                String videoId=YouTubeVideo.id(video);
+                if(videoId==null)throw ApiException.invalid("Link nhúng YouTube không hợp lệ. Dán link Chia sẻ của video hoặc chọn Đường dẫn tới video.");
+                video="https://www.youtube.com/watch?v="+videoId;
+            }
+            if("VIDEO".equals(in.kind()) && source.isBlank())source=video;
+        }
         if(in.admissionYear()!=null&&(in.admissionYear()<2000||in.admissionYear()>2100))throw ApiException.invalid("Năm cần trong khoảng 2000–2100.");
-        if("PUBLISHED".equals(in.status())&&(name.isBlank()||(!in.original()&&source.isBlank())||("VIDEO".equals(in.kind())&&source.isBlank())||(in.original()&&"ARTICLE".equals(in.kind())&&body.isBlank())))throw ApiException.invalid("Xuất bản cần tên nguồn/tác giả, bài tổng hợp/video cần link gốc; bài tự viết cần nội dung.");
+        if("PUBLISHED".equals(in.status())&&(name.isBlank()||(!in.original()&&source.isBlank()&&!"DOCUMENT".equals(in.kind()))||("VIDEO".equals(in.kind())&&source.isBlank())||(in.original()&&"ARTICLE".equals(in.kind())&&body.isBlank())))throw ApiException.invalid("Xuất bản cần tên nguồn/tác giả, bài tổng hợp/video cần link gốc; bài tự viết cần nội dung.");
+        if("DOCUMENT".equals(in.kind())&&"PUBLISHED".equals(in.status())&&(in.documentIds()==null?(id==null||documents.news(id).isEmpty()):in.documentIds().isEmpty()))throw ApiException.invalid("Bản tin tài liệu cần ít nhất một file PDF trước khi công khai.");
         var schools=ids(in.schoolIds());var programs=ids(in.programIds());var tags=ids(in.tagIds());checkLinks("schools",schools);checkLinks("programs",programs);checkLinks("catalog_tags",tags);
         boolean create=id==null;if(create)id=UUID.randomUUID();else{
             var rows=jdbc.queryForList("select revision from news_posts where id=? and deleted_at is null for update",id);if(rows.isEmpty())throw ApiException.missing();
@@ -90,8 +104,9 @@ public class NewsService {
         }
         Instant published=in.publishedAt();if("PUBLISHED".equals(in.status())&&published==null)published=Instant.now();
         if(create)jdbc.update("insert into news_posts(id,title,summary,category,kind,status) values(?,?,?,?,?,?)",id,title,summary,in.category(),in.kind(),in.status());
-        jdbc.update("update news_posts set title=?,summary=?,body=?,category=?,kind=?,status=?,original=?,source_name=?,source_url=?,image_url=?,featured=?,admission_year=?,published_at=?,deadline=?,revision=revision+1,updated_at=now() where id=?",title,summary,body,in.category(),in.kind(),in.status(),in.original(),name,source,image,in.featured(),in.admissionYear(),published==null?null:Timestamp.from(published),in.deadline()==null?null:Timestamp.from(in.deadline()),id);
+        jdbc.update("update news_posts set title=?,summary=?,body=?,category=?,kind=?,status=?,original=?,source_name=?,source_url=?,image_url=?,video_url=?,video_mode=?,featured=?,admission_year=?,published_at=?,deadline=?,revision=revision+1,updated_at=now() where id=?",title,summary,body,in.category(),in.kind(),in.status(),in.original(),name,source,image,video,videoMode,in.featured(),in.admissionYear(),published==null?null:Timestamp.from(published),in.deadline()==null?null:Timestamp.from(in.deadline()),id);
         replaceLinks("news_schools","school_id",id,schools);replaceLinks("news_programs","program_id",id,programs);replaceLinks("news_tags","tag_id",id,tags);
+        documents.bindNews(id,in.documentIds());
         audit.record(admin.id,create?"NEWS_CREATED":"NEWS_UPDATED",id);return detail(id,true);
     }
     private void replaceLinks(String table,String column,UUID id,List<UUID> targets){jdbc.update("delete from "+table+" where post_id=?",id);for(var target:targets)jdbc.update("insert into "+table+"(post_id,"+column+") values(?,?)",id,target);}

@@ -4,6 +4,44 @@ Cập nhật 21/10/2026. Phần tính điểm bên dưới đã triển khai; ph
 
 Bổ sung cùng ngày: đã có 20 chương trình UET 2026 với điểm chuẩn chính thức và lịch sử theo nguồn, nhập/cập nhật Excel nhiều sheet và mức phù hợp từ nghề liên quan. Xem [EXCEL_IMPORT.md](EXCEL_IMPORT.md). Các bộ quy đổi riêng FTU bên dưới vẫn giữ phạm vi đã nêu; chưa có bộ quy đổi HSA riêng UET trong bản này.
 
+## Cập nhật 01/11/2026 — gợi ý bằng điểm HSA/TSA cuối cùng
+
+Đã triển khai Azure bản `20261101-103335-exam-tags-sort`, V22; xác minh API và UI public desktop/mobile. Chi tiết sao lưu, bảo toàn dữ liệu và kiểm tra tại [AZURE_DEPLOYMENT.md](AZURE_DEPLOYMENT.md).
+
+Theo xác nhận trực tiếp của chủ dữ liệu, các cột HSA/TSA trong file 35 trường là điểm cuối cùng dùng để đối chiếu. Hai mục Tra điểm hiện dùng `ExamRecommendations`: HSA nhập 0–150, TSA nhập 0–100, tối đa hai chữ số thập phân. Không quy đổi lại, không cộng lại ưu tiên/thưởng; THPT giữ nguyên luồng và công thức hiện có. Đây là hợp đồng dữ liệu của bộ file được cung cấp, không phải suy luận từ trị số hoặc quy tắc chung cho trường/năm khác; không đổi cờ xác minh hoặc JSON điểm gốc.
+
+API `POST /api/admissions/exam-recommendations` chỉ đọc mốc số có trạng thái `AVAILABLE`, cùng phương thức/năm 2026, từ `admissions-35-schools-v1`; nếu có thang khai báo rõ thì phải khớp HSA150/TSA100. Bỏ qua ô trống, ký hiệu, mốc trùng phương thức/năm, ngoài thang hoặc khác bộ dữ liệu; không lấy THPT hay phương thức khác thay thế. Ngành thiếu mốc không xuất hiện và không có thông báo riêng. Nguồn hiện có 430 chương trình HSA và 426 TSA; HUST chưa có mốc TSA trong file.
+
+Kết quả hiển thị mốc2026, điểm cuối cùng, chênh lệch và nhãn Cao hơn/Sát/Thấp hơn mốc. Nhãn Sát mốc vẫn là [-0,5;+0,5] điểm; đây không phải bộ lọc kết quả. Lọc theo ngành/trường (hỗ trợ không dấu). Chốt mới nhất ngày01/11: cả THPT/HSA/TSA dùng đúng ba lựa chọn **Điểm chuẩn cao→thấp**, **Điểm chuẩn thấp→cao**, **Thích hợp**. Thích hợp sắp theo trị tuyệt đối của chênh lệch hiển thị tăng dần, không phân biệt âm/dương; không dùng quy tắc ưu tiên khoảng ±1 hoặc đưa âm xuống cuối nữa. Hai lựa chọn còn lại sắp theo mốc điểm chuẩn, không phải chênh lệch; riêng THPT thang30/40 vẫn quy mốc về cùng thang30 để sắp cao/thấp. Thiếu khóa so sánh xếp cuối, không thay bằng0. Tên ngành/ID làm khóa phụ ổn định; sắp xếp toàn bộ trước phân trang15kết quả (API≤50). Chọn cách sắp xếp không làm giảm số kết quả.
+
+**Kết hợp Holland** là công tắc riêng, mặc định tắt. Tắt không gửi bài Holland, chỉ sắp theo lựa chọn điểm. Bật hiện danh sách bài Holland; cần chọn bài hợp lệ trước khi tra. Khi bật, kết hợp thứ hạng của lựa chọn điểm đang chọn và Holland với trọng số bằng nhau; không cộng Holland vào điểm và không dự báo trúng tuyển. Bỏ chọn bài khi công tắc đang bật sẽ ẩn kết quả cũ và yêu cầu chọn lại, không âm thầm dùng chế độ chỉ điểm.
+
+Chỉ hiển thị chương trình/trường công khai; kiểm tra quyền sở hữu bài Holland (hoặc phiên khách), đúng loại bài và chưa xóa. Có CSRF. Khi đăng nhập, trang đầu lưu snapshot request/kết quả với phiên bản `final-exam-cutoff-sort-2026-v3` cho HSA/TSA, `thpt-cutoff-sort-v10` cho luồng sắp xếp THPT mới; giữ lịch sử các phiên bản cũ. Giữ mã API `ABOVE`=cao→thấp, `BELOW`=thấp→cao, `NEAR`=Thích hợp để các form đang mở tương thích; `band` của request HSA/TSA là khóa sắp xếp, không lọc nhãn. THPT gửi lựa chọn qua `page.preference` khi bật Holland (`mode=BALANCED`); các chế độ API cũ POINTS/COMBINED/BENCHMARK vẫn giữ để tương thích. Các API quy đổi FTU và quản trị công thức vẫn giữ.
+
+## Bổ sung local 31/10/2026 — cấu hình công thức theo trường
+
+Đoạn sau mô tả trạng thái trước thay đổi HSA/TSA ngày01/11; phần quản trị vẫn giữ, giao diện học sinh HSA/TSA áp dụng mục cập nhật phía trên.
+
+Đã bổ sung, chưa triển khai Azure: mục **Đánh giá tư duy** trên Tra điểm; TSA trong catalog Ngoại thương chuyển sang mục này ở giao diện, ĐGNL giữ HSA/V-ACT. Hai bộ tính cũ không thay công thức; cấu hình mới tính bằng engine riêng, không dùng công thức FTU cho trường khác.
+
+Admin mở `/admin?tab=admission-rules` (**Công thức xét tuyển**):
+1. Chọn trường (danh mục trường hiện có), THPT/ĐGNL/Đánh giá tư duy, năm tuyển sinh, tên cấu hình và ghi rõ phạm vi ngành/nhóm chương trình. Trường chưa có thì thêm ở Trường đại học.
+2. Nhập link quy định và điều kiện/lưu ý. Link này do admin cung cấp, không tự đánh dấu đã xác minh; điều kiện văn bản không được engine tự kiểm tra.
+3. Khai báo 1–20 ô điểm: tên biến ASCII duy nhất, nhãn hiển thị, min/max. Thêm công thức, thang điểm đầu ra (0–10000, lớn hơn0), làm tròn HALF_UP0–4chữ số.
+4. Công thức hỗ trợ số thập phân dấu chấm, biến, `+ - * /`, ngoặc, `min(a,b)`, `max(a,b)`, `round(a,2)`. Ví dụ số học `tsa*30/100` chỉ là minh họa, không phải công thức một trường. Không chạy JavaScript/SpEL/SQL, không gọi hàm tùy ý; giới hạn độ dài/độ sâu/giá trị.
+5. Nhập tối đa20 bộ điểm thử có tên, giá trị đầy đủ và kết quả mong đợi. Chạy thử; ít nhất1bộ, tất cả đạt mới được công khai. Nên nhập cả hai đầu thang và ngưỡng. Các bộ tự khai này không chứng minh công thức đúng quy định hoặc đúng trên mọi điểm.
+6. Lưu nháp → Kiểm tra & công khai (lưu thay đổi trước rồi server chạy lại bộ thử). Bản đã công khai/lưu trữ không sửa trực tiếp; Sao chép thành nháp để cập nhật. Khi công khai cùng trường–năm–phương thức–tên (không phân biệt hoa thường/viền trống), bản đang công khai trước đó chuyển lưu trữ. Tên khác giữ cấu hình song song cho nhóm khác; admin cần mô tả phạm vi rõ. Lưu trữ/ẩn không xóa lịch sử.
+
+Ở `/xet-tuyen`, chọn phương thức rồi chọn cấu hình trường/năm/nhóm đã công khai; nhập điểm theo các ô admin khai báo để tính. Có thể quay về bộ tính có sẵn. Engine tính server, chặn thiếu điểm/ngoài khoảng/chia0/điểm kết quả ngoài thang; không âm thầm thay bằng0 hoặc ép về trần. Làm tròn cuối cùng trừ `round` admin viết rõ trong công thức. Không tự cộng ưu tiên ngoài công thức; nếu cần phải khai báo ô/cách tính rõ trong công thức. Không tự áp công thức mới vào xếp hạng THPT, không tự gắn/so sánh với điểm chuẩn lịch sử hoặc kết luận trúng tuyển. Phạm vi ngành là mô tả cho người dùng chọn, chưa ràng buộc tự động theo mã chương trình.
+
+V22 `admission_score_rules`: FK trường, definition JSONB, trạng thái/revision/thời gian; unique partial một bản PUBLISHED cùng phạm vi nêu trên. Trường có công thức không được xóa hẳn, dùng ẩn; ẩn trường ẩn cấu hình công khai ở API và chặn tính. Công thức đã lưu không bị sửa khi đổi tên trường. Khi người dùng đăng nhập tính, `recommendation_runs` lưu snapshot toàn cấu hình/ID/revision/đầu vào/kết quả, không tính lại lịch sử khi cập nhật. Chưa có UI lịch sử các lần quy đổi; engine không tự tính điều kiện học lực/giấy tờ từ ghi chú.
+
+API: ADMIN+CSRF cho POST/PUT `/api/admin/admission-rules`, POST `/test`, `/{id}/publish?revision`, `/{id}/archive?revision`; GET danh sách admin kiểm quyền. Public GET `/api/admissions/custom-rules`; POST `/api/admissions/custom-calculate` kiểm cấu hình đã công khai/trường đang hiện và revision, cũng cần CSRF. Quy tắc nháp/lưu trữ không tính được qua API công khai. Public không nhận công thức từ client; chỉ ruleId/revision/values.
+
+Còn giới hạn: chưa có bảng tra IELTS/phân vị/nội suy nhiều đoạn hoặc điều kiện rẽ nhánh tổng quát; không diễn giải công thức tự do thành quy định tuyển sinh. Công thức có phép toán cơ bản và min/max/round phù hợp cấu hình tuyến tính/trọng số/các đoạn viết được bằng min/max; công thức ngoài khả năng này cần mở rộng engine và test riêng. Chưa phát hành bộ công thức chính thức mới của các trường.
+
+Kiểm tra local:13đạt/0lỗi/0bỏqua (6biểu thức,4engine,3PostgreSQL); gồm quyền/CSRF/revision, nháp/công khai/lưu trữ, snapshot giữ công thức, ẩn trường và chặn xóa trường có cấu hình. Build đạt, lint toàn dự án13lỗi/8cảnh báo cũ;2component mới0lỗi/0cảnh báo. UI admin tạo/lưu/công khai cấu hình số học minh họa, phía học sinh80→24/30; desktop/mobile375px không tràn. Đã sửa kết quả mobile bị notice-flex chia thành các cột hẹp, đã dọn cấu hình/snapshotQA. Lượt test đầu chưa flushJPA trước đếm bằng JDBC nên kiểm tra snapshot báo thiếu; thêm flush vào test rồi chạy lại đạt. Không động Azure.
+
 ## Phạm vi hiện tại
 
 | Nhánh | Đã thực hiện | Giới hạn |

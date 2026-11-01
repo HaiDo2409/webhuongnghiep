@@ -37,6 +37,7 @@ public class SchoolService {
  }
  @Transactional public void delete(UUID id,long revision){var user=actor.admin();lock();var s=require(id);if(s.revision!=revision)throw new ApiException(HttpStatus.CONFLICT,"Trường đã thay đổi. Hãy tải lại trước khi xóa.");
   if(jdbc.queryForObject("select count(*) from programs where "+MATCH,Long.class,id,s.code)>0)throw new ApiException(HttpStatus.CONFLICT,"Trường đã có chương trình. Hãy ẩn trường để giữ dữ liệu và lịch sử.");
+  if(jdbc.queryForObject("select count(*) from admission_score_rules where school_id=?",Long.class,id)>0)throw new ApiException(HttpStatus.CONFLICT,"Trường đã có công thức xét tuyển. Hãy ẩn trường để giữ cấu hình và lịch sử.");
   audit.record(user.id,"SCHOOL_DELETED",id);schools.delete(s);schools.flush();
  }
 }

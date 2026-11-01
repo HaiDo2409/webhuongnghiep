@@ -201,3 +201,7 @@
 .footer-data-notice{max-width:1450px;margin:0 auto;padding:0 24px 24px}.data-notice p{margin:0 0 4px}
 
 .major-code-evidence{margin:10px 0 16px;font-size:11px;line-height:1.8;color:#72869b}.major-code-evidence summary{cursor:pointer;color:#427a88}.major-code-evidence p{font-size:11px!important;line-height:1.8!important;margin:7px 0!important}.major-code-evidence a{color:#197f7b;text-decoration:underline;text-underline-offset:3px}
+
+@media(min-width:1000px){.admission-methods{grid-template-columns:repeat(3,minmax(0,1fr));}}
+
+.custom-score-result{display:block}.custom-score-result h3{font-size:21px;line-height:1.4;margin:0}.custom-score-result p{display:block;font-size:14px;line-height:1.6;margin-top:10px;overflow-wrap:anywhere}

@@ -1,9 +1,11 @@
+import type { PdfDocument } from './documents';
 import { api } from '@/lib/api';
 export const NEWS_CATEGORIES = { ADMISSIONS: 'Tuyển sinh', SCHOLARSHIP: 'Học bổng', CAREER: 'Nghề nghiệp', EXPERIENCE: 'Kinh nghiệm chọn ngành', EVENT: 'Sự kiện' };
 export interface NewsPost {
+  documents?:PdfDocument[];
   id: string; revision: number; title: string; summary: string; body?: string;
-  category: keyof typeof NEWS_CATEGORIES; kind: 'ARTICLE' | 'VIDEO'; status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-  original: boolean; sourceName: string; sourceUrl: string; imageUrl: string; featured: boolean;
+  category: keyof typeof NEWS_CATEGORIES; kind: 'ARTICLE' | 'VIDEO' | 'DOCUMENT'; status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  original: boolean; sourceName: string; sourceUrl: string; imageUrl: string; videoUrl?: string; videoMode?: 'EMBED' | 'LINK'; featured: boolean;
   admissionYear?: number; publishedAt?: string; deadline?: string; updatedAt?: string;
   schools?: {id:string;code:string;name:string}[]; tags?: {id:string;code:string;name:string}[];
   programs?: {id:string;major:string;year:number;school_code:string}[];

@@ -1,7 +1,7 @@
 import { DataNotice } from '@/components/DataNotice';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ArrowUpRight, Compass, Heart, Menu, X, UserRound, LogOut, LayoutDashboard, ShieldCheck, KeyRound } from 'lucide-react';
+import { MessageCircle, ArrowUpRight, Compass, Heart, Menu, X, UserRound, LogOut, LayoutDashboard, ShieldCheck, KeyRound } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useBackend } from '@/lib/runtime';
 import { SITE_NAME } from '@/lib/brand';
@@ -23,6 +23,9 @@ export function MainLayout() {
   const auth = useAuth();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isAdmin = !!auth?.isAuthenticated && auth.user.roles.includes('ADMIN');
+  const questionsPath = isAdmin ? '/admin/hoi-dap' : '/hoi-dap';
+  const questionsLabel = isAdmin ? 'Hộp thư hỏi đáp — xem và trả lời' : 'Hỏi đáp & phản hồi';
   const isQuiz = location.pathname === '/trac-nghiem';
   useEffect(() => {
     const anchor = location.hash ? document.getElementById(location.hash.slice(1)) : null;
@@ -34,7 +37,7 @@ export function MainLayout() {
     <header className="site-header">
       <div className="site-nav">
         <Link to="/" className="brand" aria-label={`${SITE_NAME} — Trang chủ`} onClick={() => setMobileOpen(false)}><span className="brand-symbol"><Compass size={25} strokeWidth={1.6} /></span><span className="brand-name">{SITE_NAME}<small>CHUYÊN BIÊN HÒA</small></span></Link>
-        <nav className="desktop-nav" aria-label="Điều hướng chính">{links.map(link => <NavLink end={link.to === '/'} key={link.to} to={link.to} className={({ isActive }) => isActive ? 'nav-link is-active' : 'nav-link'}>{link.label}</NavLink>)}</nav>
+        <nav className="desktop-nav" aria-label="Điều hướng chính">{links.map(link => <NavLink end={link.to === '/'} key={link.to} to={link.to} className={({ isActive }) => isActive ? 'nav-link is-active' : 'nav-link'}>{link.label}</NavLink>)}<NavLink to={questionsPath} title={questionsLabel} className={({ isActive }) => `nav-link questions-nav${isActive ? " is-active" : ""}`}><MessageCircle size={18}/>Hỏi đáp</NavLink></nav>
         <div className="nav-actions">
           <Link className="icon-button saved-link" to="/yeu-thich" aria-label="Danh sách đã lưu"><Heart size={19} strokeWidth={1.6} /></Link>
           {auth?.isAuthenticated ? <DropdownMenu><DropdownMenuTrigger asChild><button className="account-button" aria-label="Mở menu tài khoản"><UserRound size={17} /><span>{auth.user.displayName || 'Tài khoản'}</span></button></DropdownMenuTrigger><DropdownMenuContent align="end" className="account-menu">
@@ -48,7 +51,7 @@ export function MainLayout() {
           <button className="icon-button mobile-menu-button" aria-label={mobileOpen ? 'Đóng menu' : 'Mở menu'} aria-expanded={mobileOpen} aria-controls="mobile-navigation" onClick={() => setMobileOpen(v => !v)}>{mobileOpen ? <X size={22} /> : <Menu size={22} />}</button>
         </div>
       </div>
-      {mobileOpen && <nav className="mobile-navigation" id="mobile-navigation" aria-label="Điều hướng trên điện thoại">{links.map(link => <NavLink key={link.to} to={link.to} onClick={() => setMobileOpen(false)}>{link.label}<ArrowUpRight size={16} /></NavLink>)}<Link to="/yeu-thich" onClick={() => setMobileOpen(false)}>Danh sách đã lưu<Heart size={16} /></Link></nav>}
+      {mobileOpen && <nav className="mobile-navigation" id="mobile-navigation" aria-label="Điều hướng trên điện thoại">{links.map(link => <NavLink key={link.to} to={link.to} onClick={() => setMobileOpen(false)}>{link.label}<ArrowUpRight size={16} /></NavLink>)}<NavLink className="questions-nav" to={questionsPath} title={questionsLabel} onClick={() => setMobileOpen(false)}>Hỏi đáp<MessageCircle size={18}/></NavLink><Link to="/yeu-thich" onClick={() => setMobileOpen(false)}>Danh sách đã lưu<Heart size={16} /></Link></nav>}
     </header>
     {!useBackend && <div className="demo-notice">Bạn đang khám phá bản demo với dữ liệu tham khảo.</div>}
     <div id="main-content" className="site-content"><Outlet /></div>

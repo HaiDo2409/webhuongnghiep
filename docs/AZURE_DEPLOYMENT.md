@@ -1,5 +1,27 @@
 # Web trên Azure Ubuntu
 
+## Cập nhật 01/11/2026 — tag Excel, HSA/TSA và sắp xếp
+
+- Bản đang chạy đã xác minh: `20261101-103335-exam-tags-sort`, Flyway **V22**, tại http://52.246.142.28. Gồm quản trị công thức V22, bộ tag Excel, tra HSA/TSA bằng điểm cuối cùng, ba kiểu sắp xếp cao/thấp theo điểm chuẩn và Thích hợp theo trị tuyệt đối chênh lệch, công tắc Holland riêng, cùng phần chữ đã yêu cầu xóa. Không nhập thêm điểm TSA HUST vì file nguồn không có.
+- Đối chiếu production trước triển khai:378 nghề và1275 chương trình khớp khóa/tên với tham chiếu;0 sai khác. Production đã có39 tag ADMIN; giữ ID/mã và781 liên kết nghề,1748 liên kết chương trình của các tag này, cùng đủ41 liên kết bản tin. Bộ công khai sau cập nhật có41 tag đúng tên nguồn; không tự thay trạng thái xác minh điểm.
+- Sao lưu PostgreSQL trước cập nhật và kiểm tra `pg_restore --list`: `/var/backups/stem-compass/before-20261101-103335-exam-tags-sort.dump`. Gói local/VM cùng SHA256 `4b057f12b9fe8a812a373402d79ddf2f7455c6ff06ad0496e0cf95760476bcdc`. Không chép database local/tài khoản QA hoặc cấu hình phát triển lên máy chủ; giữ cấu hình riêng và Google tắt.
+- Trước/sau giữ nguyên11 tài khoản,19 kết quả,378 nghề,1275 chương trình,2quiz,7yêu thích,7hồ sơ,6bản tin. So sánh fingerprint toàn hàng của nghề/chương trình/quiz/kết quả/bản tin/hồ sơ/yêu thích khớp hoàn toàn; thay đổi tag được lưu snapshot riêng trong `catalog_dataset_upgrades`.
+- Backend package182ca:181đạt/0lỗi/1Dockerbỏqua, đã bật các kiểm thử PostgreSQL trên database thử riêng. Frontend production build `VITE_USE_BACKEND=true` đạt; lint các file sửa đạt, lint toàn dự án vẫn13lỗi/8cảnh báo cũ.
+- API production xác nhận HSA134 vẫn430 chương trình ở cả3sort, cao/thích hợp bắt đầu129, thấp bắt đầu52; TSA65 có426 chương trình, trị tuyệt đối chênh lệch tăng dần. Ba sort THPT,41tag, quyền API, routes/assets đạt. Đăng nhập admin chỉ qua loopback VM, API quản trị công thức/lớp/chat/lộ trình và chặn khách đạt; không tạo nội dung hoặc lịch sử thử của tài khoản production.
+- Edge mở public và tra HSA134 thấy15/430, mốc129/điểm134; đã kiểm tra desktop và mobile375px không tràn, không còn các đoạn chữ đã xóa. Ảnh `.cache/azure-exam-hsa-desktop.png`, `.cache/azure-exam-hsa-mobile.png`. HTTP public200, backend/Nginx/PostgreSQL active, backend NRestarts=0. Chưa kiểm thử tải350người.
+- Đã dọn release31/10 và2archive triển khai trên VM sau xác minh; chỉ giữ bản ứng dụng đang chạy và **13 backup database**. Giữ asset cũ trong bản chạy để trình duyệt còn mở tải tiếp được. Không xóa cấu hình/bí mật/database.
+- Lượt đầu `20261101-102532-exam-tags-sort` dừng ở phép kiểm fingerprint vì script giả định bảng hồ sơ có cột `id`; cơ chế quay lại đã khởi động bản cũ, chưa chuyển ứng dụng/chạy V22. Sửa phép sắp xếp fingerprint theo toàn hàng, chạy thử đọc thành công rồi triển khai bằng ID mới. Giữ cả backup hợp lệ của lượt đầu.
+
+## Cập nhật 31/10/2026 — video, chat, lộ trình và PDF
+
+- Release đang chạy đã xác minh: `20261031-124936-pdf-learning-chat`, Flyway V21; áp dụng V16–V21 thành công. Gồm các thay đổi local đã yêu cầu: video nhúng/link, chat nhiều lượt/chưa đọc/trạng thái, chỉnh giao diện, năm tốt nghiệp và ưu tiên, quản trị lộ trình STEM và tài liệu PDF.
+- Backup trước chuyển bản `/var/backups/stem-compass/before-20261031-124936-pdf-learning-chat.dump` đã kiểm tra archive. SHA256 gói local/VM trùng. Không sao chép DB local, tài khoản QA hoặc cấu hình phát triển lên VM.
+- Số bản ghi trước/sau giữ nguyên:6user,13kết quả,378nghề,1275chương trình,2quiz,1bookmark,4hồ sơ,6bản tin. V18 giữ đủ4tin từ câu hỏi/phản hồi cũ; V20 nhập cây kỹ năng/12cổng theo migration. Không tạo nội dung thử production.
+- Package153test:78đạt/0lỗi/75bỏqua (74PostgreSQL opt-in,1Docker); bộ PostgreSQL riêng74đạt/0lỗi/0bỏqua. Frontend build backend=true đạt; lint13lỗi/8cảnh báo cũ đã ghi ở lượt local. Nginx áp11m để nhận PDF10MB, giữ cấu hình riêng/tài khoản/password và Google tắt.
+- Đăng nhập admin nội bộ VM, API chat/summary/lộ trình/admin/lớp/quyền và routes/assets đạt. Production publicHTTP200; services active/NRestarts0. Edge thấy trườngPDF ở cả form bản tin/khóa học; trang kỹ năng mobile375px không tràn. Ảnh `.cache/azure-pdf-course-admin.png`, `.cache/azure-learning-mobile.png`. Chưa upload PDF hoặc gửi chat thử trên production; giới hạn xem PDF/extension được ghi trong docs/NEWS.md từ kiểm tra local.
+- Sau xác minh đã xóa release30/10 và archive triển khai trên VM; giữ duy nhất release đang chạy,11backup database, cấu hình/bí mật/database. Asset cũ được mang sang bản chạy để phục vụ trình duyệt còn mở. Chưa kiểm thử tải350người, chưa có quét antivirus/dọn PDF staging tự động.
+- Script kiểm tra cũ giả định Form trống đã thất bại vì cấu hình production có giá trị; sửa kiểm tra kiểu dữ liệu rồi chạy lại đạt, không sửa cấu hình Form của người dùng.
+
 ## Cập nhật đã xác minh ngày 23/10/2026
 
 Bản đang chạy tại **http://52.246.142.28**: `20261023-162124-journey`, Flyway **V14**. Bao gồm trang Cha mẹ, chọn nội dung/xuất PDF kết quả, lớp học và quyền TEACHER, quản trị email Google, nguồn đề án 2026, so mốc năm trước ±0,5 trên thang 30 và sửa chuyển hướng sau đăng nhập. Google đã có trong mã nhưng vẫn tắt trên VM vì chưa có OAuth thật; mật khẩu được giữ. Nginx đã chuyển tiếp `/oauth2/` và `/login/oauth2/`. Các mô tả gỡ Google bên dưới là lịch sử bản 22/10.
@@ -138,3 +160,11 @@ IP cần giữ nguyên (hoặc cấu hình DNS/IP tĩnh phù hợp) để liên 
 - API production xác nhận BAV Toán9/Văn9/Anh8 →26,25/30; AJC →35/40; đối chiếu đúng năm2025. Admin đăng nhập nội bộ, API lớp/quyền, trang và assets đạt; HTTP public200; services active/NRestarts0.
 - Chrome public đã mở /xet-tuyen, nhập9/9/8, thấy15/1275 kết quả và thanh đối chiếu. Chưa kiểm tra mobile Azure; mobile390px đã kiểm tra local trước triển khai.
 - Đã dọn bản23/10 và gói triển khai trên VM sau kiểm tra, giữ duy nhất bản chạy và9 backup database. Google tiếp tục tắt.
+
+## Cập nhật 30/10/2026 — Hỏi đáp & phản hồi
+
+- Release `20261030-182602-questions`; V15 thêm feedback_questions. Backup trước cập nhật đã kiểm tra: `/var/backups/stem-compass/before-20261030-182602-questions.dump`. Checksum gói local/VM trùng.
+- Bảo toàn số lượng trước/sau:5 tài khoản,12 kết quả,378 nghề,1275 chương trình,2quiz,1bookmark,4hồ sơ,5bản tin. Không chép DB local hoặc tạo câu hỏi thử production.
+- Package135 test:71 đạt/64 bỏ qua/0 lỗi; PostgreSQL riêng1 test luồng hỏi đáp trước triển khai đạt. Frontend build/lint7 file đạt.
+- Admin đăng nhập nội bộ, hộp thư pending/answered, API cá nhân, chặn khách401 đạt; /hoi-dap và /admin/hoi-dap cùng assets tải200; HTTPpublic200, services active/NRestarts0. Chưa kiểm tra UI desktop/mobile do Chrome không khả dụng.
+- Dọn bản24/10 và archive VM sau kiểm tra; giữ duy nhất release đang chạy và10backup database. Giữ cấu hình riêng, Google tắt.

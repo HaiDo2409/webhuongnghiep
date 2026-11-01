@@ -1,12 +1,15 @@
+import type { PdfDocument } from '@/services/documents';
 export interface SkillNode {
+  documents?:PdfDocument[];
   id: string;
   name: string;
   level: 'field' | 'track' | 'skill' | 'tool';
   description?: string;
+  url?: string;
   resources?: {
     title: string;
     url: string;
-    platform: 'Coursera' | 'edX' | 'YouTube' | 'Udemy' | 'FreeCodeCamp' | 'Viblo' | 'TopDev';
+    platform: string;
     free: boolean;
   }[];
   children?: SkillNode[];
@@ -17,7 +20,7 @@ export interface OfficialLink {
   name: string;
   url: string;
   description: string;
-  category: 'tuyen-sinh' | 'truong-dai-hoc' | 'hoc-bong' | 'khoa-hoc-truc-tuyen';
+  category: string;
   logo?: string;
 }
 

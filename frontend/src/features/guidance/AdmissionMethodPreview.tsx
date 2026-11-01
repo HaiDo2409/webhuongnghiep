@@ -3,14 +3,15 @@ import { ArrowRight, FileCheck2, Info } from 'lucide-react';
 import { guidance, errorMessage, subjectLabels, type AdmissionPolicy, type SchoolScoreResult } from '@/services/guidance';
 import { defaultPriority, PriorityFields } from './PriorityFields';
 
-export type AdmissionMethod = 'THPT' | 'APTITUDE' | 'COMBINED';
+export type AdmissionMethod = 'THPT' | 'APTITUDE' | 'THINKING' | 'COMBINED';
 export const admissionMethods = [
   { id: 'THPT' as const, number: '01', title: 'Điểm thi THPT', subtitle: 'Tổ hợp môn & điểm ưu tiên', ready: true },
-  { id: 'APTITUDE' as const, number: '02', title: 'Đánh giá năng lực', subtitle: 'Quy đổi theo trường / năm', ready: true },
+  { id: 'APTITUDE' as const, number: '02', title: 'Đánh giá năng lực', subtitle: 'Điểm HSA cuối cùng & gợi ý ngành', ready: true },
+  { id: 'THINKING' as const, number: '03', title: 'Đánh giá tư duy', subtitle: 'Điểm TSA cuối cùng & gợi ý ngành', ready: true },
 ];
 
 export function AdmissionMethodPreview({ method }: { method: Exclude<AdmissionMethod, 'THPT'> }) {
-  const aptitude = method === 'APTITUDE';
+  const aptitude = method === 'APTITUDE' || method === 'THINKING';
   const [policies, setPolicies] = useState<AdmissionPolicy[]>([]);
   const [policyId, setPolicyId] = useState('');
   const [priority, setPriority] = useState(defaultPriority);
@@ -23,7 +24,7 @@ export function AdmissionMethodPreview({ method }: { method: Exclude<AdmissionMe
   const policy = policies.find(p => p.id === policyId);
   useEffect(() => {
     let live = true;
-    guidance.policies().then(data => { if (live) { const available = data.filter(p => p.method === method); setPolicies(available); setPolicyId(available[0]?.id ?? ''); } })
+    guidance.policies().then(data => { if (live) { const available = data.filter(p => method === 'THINKING' ? p.method === 'APTITUDE' && p.exam === 'TSA' : p.method === method && p.exam !== 'TSA'); setPolicies(available); setPolicyId(available[0]?.id ?? ''); } })
       .catch(e => { if (live) setError(errorMessage(e)); }).finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
   }, [method]);
@@ -53,7 +54,7 @@ export function AdmissionMethodPreview({ method }: { method: Exclude<AdmissionMe
           <div className="preview-fields"><label className="form-field">IELTS Academic<input required name="ielts" type="number" min={0} max={9} step="0.5" placeholder="Ví dụ: 7.0" /></label><label className="form-field">Ngày cấp IELTS<input required name="certificateDate" type="date" max="2026-06-23" /></label><label className="form-field">Điểm thi THPT môn Toán<input required name="thptMath" type="number" min={0} max={10} step="0.01" /></label><label className="form-field">Điểm thi THPT môn {subjectLabels[second]}<input required name="thptSecond" type="number" min={0} max={10} step="0.01" /></label></div>
           <label className="form-field">Nhóm đối tượng xét học bạ<select name="applicantGroup" defaultValue="NONE"><option value="NONE">Không thuộc hai nhóm dưới đây</option><option value="SPECIALIZED">Hệ chuyên đúng môn / trường theo quy định</option><option value="PROVINCIAL_PRIZE">Không chuyên, giải Nhất/Nhì/Ba HSG tỉnh/thành lớp 11/12 đúng môn</option></select></label>
         </>}
-        <PriorityFields value={priority} onChange={setPriority} />
+        <PriorityFields maxGraduationYear={2026} value={priority} onChange={setPriority} />
         <div className="eligibility-fields"><label><input name="academicRequirement" type="checkbox" /> Học tập cả ba năm đạt {aptitude ? 'Khá trở lên (chương trình cũ: TB mỗi năm ≥ 7)' : 'Tốt'} theo quy định.</label><label><input name="conductRequirement" type="checkbox" /> Rèn luyện / hạnh kiểm cả ba năm đạt Khá trở lên.</label></div>
         <button className="action-primary" disabled={!policy || busy || loading}>{busy ? 'Đang tính…' : 'Tính điểm & kiểm tra điều kiện'}<ArrowRight size={16} /></button>
       </fieldset>

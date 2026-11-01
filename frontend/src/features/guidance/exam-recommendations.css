@@ -1,0 +1,8 @@
+.exam-score-summary{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px;padding:14px;background:var(--muted,#f4f7f5);border-radius:14px}
+.exam-score-summary>span{font-size:12px;min-width:0}
+.exam-score-summary strong{display:block;font-size:25px;line-height:1.5;font-variant-numeric:tabular-nums}
+.exam-score-summary small{font-size:12px;font-weight:400;margin-left:3px}
+.exam-score-band{font-size:14px;font-weight:600;margin-top:12px;overflow-wrap:anywhere}
+.exam-score-band.is-above{color:#166534}.exam-score-band.is-near{color:#854d0e}.exam-score-band.is-below{color:#475569}
+.exam-recommendations .program-card h3,.exam-recommendations .school-label{overflow-wrap:anywhere}
+@media(max-width:400px){.exam-score-summary{gap:8px;padding:10px}.exam-score-summary strong{font-size:22px}}

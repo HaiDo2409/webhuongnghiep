@@ -1,4 +1,4 @@
-# Dữ liệu 35 trường và bộ 45 tag
+# Dữ liệu 35 trường và bộ tag theo Excel
 
 ## Phạm vi đã nạp
 
@@ -24,9 +24,9 @@ File không cung cấp URL nguồn từng dòng hoặc mã ngành/chương trìn
 
 ## Bộ tag
 
-Có 45 tag định hướng khởi đầu trong `seed/orientation-tags-v1.json`, gồm lập trình, phần mềm, dữ liệu, AI, điện tử, cơ khí, giáo dục, ngôn ngữ, kinh doanh, tài chính, y tế… Admin tiếp tục được tạo/bổ sung tag.
+Từ cập nhật 01/11/2026, bộ chuẩn gồm 41 tag Nhóm ngành lớn của file nghề. 378 nghề có 793 lượt gắn tag; 1.275 chương trình dùng 38 tag, lấy đúng cột Nhóm ngành lớn của file điểm chuẩn. Không đổi quy tắc ghép nghề/chương trình hoặc tính điểm. Chi tiết cập nhật và bảo toàn dữ liệu tại [TAG_MATCHING.md](TAG_MATCHING.md).
 
-Các tag tên ngành cũ ngừng tham gia khớp và mặc định ẩn khỏi danh sách; quan hệ cũ được lưu vào `retired_tag_assignments`. Quy tắc từ khóa và nhóm ngành gợi ý tối đa 6 tag cho mỗi đối tượng; đây là phân loại ứng dụng cần biên tập, không phải chứng nhận nội dung đào tạo. Không xóa liên kết chương trình đã xác nhận hoặc các quyết định loại trừ. Tag riêng do admin tạo được giữ lại.
+45 tag định hướng theo từ khóa trong `seed/orientation-tags-v1.json` là dữ liệu khởi đầu cũ, được ngừng sử dụng khi áp dụng bộ Excel. Quan hệ hệ thống cũ được lưu vào `retired_tag_assignments`; tag riêng do admin tạo và các quyết định loại trừ được giữ lại. Không suy diễn tag từ tên ngành/nghề trong lượt cập nhật mới.
 
 ## Cập nhật và sao lưu
 
@@ -36,4 +36,4 @@ Trước khi cập nhật đã sao lưu database cục bộ vào `.cache/backups
 
 Xuất Excel hiện có thêm sheet `DIEM_TU_FILE` chứa toàn bộ 1.275 dòng điểm gốc/công thức, để đối chiếu. Mẫu v1 vẫn chỉ nhập ngược các sheet chuẩn và phương thức THPT thang 30 có nguồn URL; `DIEM_TU_FILE` chưa phải sheet cập nhật tự động. Các phương thức/công thức ngoài phạm vi đó vẫn lưu đủ trong database và trang trường.
 
-Nguồn Excel không bị sửa; các công thức phân loại có tham chiếu workbook ngoài không được thực thi. Chỉ đọc giá trị đã lưu cho trường phân loại, dùng nội dung nhóm/ngành để lập tag.
+Nguồn Excel không bị sửa; các công thức phân loại có tham chiếu workbook ngoài không được thực thi. Chỉ đọc giá trị đã lưu trong cột Nhóm ngành lớn để gắn tag.

@@ -1,3 +1,4 @@
+import { ConfiguredAdmission } from './ConfiguredAdmission';
 import { MajorCodeEvidence } from '@/features/schools/MajorCodeEvidence';
 import { programName, publicProgramCode } from '@/services/presentation';
 import { AdmissionSource } from '../schools/AdmissionSource';
@@ -7,10 +8,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, BookOpen, Calculator, Compass, Heart, Info, ListFilter, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { guidance, activeResult, errorMessage, subjectLabels, type QuizResult, type RankingMode, type RecommendationItem, type RecommendationResponse } from '@/services/guidance';
+import { guidance, activeResult, errorMessage, subjectLabels, type QuizResult, type RecommendationItem, type RecommendationResponse } from '@/services/guidance';
 import { useBookmarks } from '@/hooks/useBookmarks';
-import { AdmissionMethodPreview, admissionMethods, type AdmissionMethod } from './AdmissionMethodPreview';
+import { admissionMethods, type AdmissionMethod } from './AdmissionMethodPreview';
+import { ExamRecommendations } from './ExamRecommendations';
 import { defaultPriority, PriorityFields } from './PriorityFields';
+import { benchmarkSortOptions, type BenchmarkSort } from '@/services/benchmark-order';
+import { HollandControl } from './HollandControl';
 
 const entryGroups: Record<string,string[]> = { A00:['toan','ly','hoa'], A01:['toan','ly','anh'], B00:['toan','hoa','sinh'], D01:['toan','van','anh'], C00:['van','su','dia'], D07:['toan','hoa','anh'], D14:['van','su','anh'] };
 
@@ -40,7 +44,8 @@ export function BackendAdmissionsPage() {
   const [entryGroup, setEntryGroup] = useState('');
   const [priority, setPriority] = useState(defaultPriority);
   const [scores, setScores] = useState<Record<string, number>>({});
-  const [mode, setMode] = useState<RankingMode>('BENCHMARK');
+  const [mode, setMode] = useState<BenchmarkSort>('NEAR');
+  const [combineHolland, setCombineHolland] = useState(false);
   const [quizId, setQuizId] = useState<string | null>(activeResult);
   const [history, setHistory] = useState<QuizResult[]>([]);
   const [response, setResponse] = useState<RecommendationResponse | null>(null);
@@ -55,7 +60,7 @@ export function BackendAdmissionsPage() {
   const [profileLoading, setProfileLoading] = useState(false);
   const editedScores = useRef(false);
   const resultAnchor = useRef<HTMLElement>(null);
-  const usingQuiz = mode !== 'BENCHMARK' && quizId !== null;
+  const usingQuiz = combineHolland && quizId !== null;
   const selectedProgram=params.get('chuongtrinh');
   const visibleItems=response?.items??[];
   function resetSearch() {
@@ -72,27 +77,27 @@ export function BackendAdmissionsPage() {
     return () => { live = false; };
   }, [yearRetry]);
   useEffect(() => {
-    if (!submitted) return;
+    if (!submitted || combineHolland && !quizId) return;
     const generation=++requestNumber.current;
     const controller=new AbortController();
     // Wait briefly while typing a major; all filtering happens before server pagination.
     const timer=window.setTimeout(() => {
       setBusy(true); setError(''); setLoadingMore(false);
       guidance.recommend(submitted[0],submitted[1],submitted[2],submitted[3],submitted[4],
-        {offset:0,limit:15,major:majorFilter,verifiedOnly:false,programId:selectedProgram,referenceYear},controller.signal)
+        {offset:0,limit:15,major:majorFilter,verifiedOnly:false,programId:selectedProgram,referenceYear,preference:mode},controller.signal)
         .then(data=>{if(generation===requestNumber.current){nextOffset.current=data.offset+data.items.length;setResponse(data);}})
         .catch(e=>{if(generation===requestNumber.current&&!controller.signal.aborted)setError(errorMessage(e));})
         .finally(()=>{if(generation===requestNumber.current)setBusy(false);});
     },majorFilter?250:0);
     return ()=>{window.clearTimeout(timer);controller.abort();};
-  },[submitted,majorFilter,selectedProgram,referenceYear]);
+  },[submitted,majorFilter,selectedProgram,referenceYear,mode,combineHolland,quizId]);
   async function loadMore() {
     if(!submitted||!response||busy||loadingMore)return;
     const generation=requestNumber.current;
     setLoadingMore(true);setError('');
     try {
       const next=await guidance.recommend(submitted[0],submitted[1],submitted[2],submitted[3],submitted[4],
-        {offset:nextOffset.current,limit:15,major:majorFilter,verifiedOnly:false,programId:selectedProgram,referenceYear});
+        {offset:nextOffset.current,limit:15,major:majorFilter,verifiedOnly:false,programId:selectedProgram,referenceYear,preference:mode});
       if(generation!==requestNumber.current)return;
       nextOffset.current=next.offset+next.items.length;
       setResponse(old=>old?{...next,id:old.id,offset:old.offset,items:[...old.items,...next.items.filter(item=>!old.items.some(existing=>existing.program.id===item.program.id))]}:old);
@@ -125,16 +130,20 @@ export function BackendAdmissionsPage() {
     if (response && scrollToResults.current) { scrollToResults.current=false; resultAnchor.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
   }, [response]);
   async function search(e: React.FormEvent) {
-    if (year === null) { e.preventDefault(); return; }
+    if (year === null || combineHolland&&!quizId) { e.preventDefault(); return; }
     e.preventDefault(); setBusy(true); setError(''); setResponse(null);scrollToResults.current=true;
     const selectedScores = entryGroup ? Object.fromEntries(Object.entries(scores).filter(([key]) => entryGroups[entryGroup].includes(key))) : scores;
-    setSubmitted([year,mode,selectedScores,usingQuiz?quizId:null,year===2026?priority:undefined]);
+    setSubmitted([year,usingQuiz?'BALANCED':mode,selectedScores,usingQuiz?quizId:null,year===2026?priority:undefined]);
+  }
+  function updateSubmittedSort(preference:BenchmarkSort,combined:boolean,result:string|null){
+    if(combined&&!result){requestNumber.current++;setResponse(null);setBusy(false);setLoadingMore(false);}
+    setSubmitted(old=>old?[old[0],combined?'BALANCED':preference,old[2],combined?result:null,old[4]]:null);
   }
 
   return <main className="page-width admissions-page page-enter">
     <header className="page-intro"><div className="intro-topline"><p className="eyebrow"><span className="status-dot" />TỪ ĐIỂM SỐ ĐẾN HƯỚNG ĐI</p><Link className="subtle-link" to="/yeu-thich"><Heart size={13} />Những ngành đã lưu<ArrowUpRight size={12} /></Link></div><h1>Hiểu điểm của mình.<br /><em>Nhìn rõ lựa chọn.</em></h1><p className="intro-description">Chọn phương thức, kết nối điểm số với sở thích.<br className="desktop-break" /> Từng bước tìm ngành và trường bạn muốn tìm hiểu.</p></header>
-    <p className="notice notice-info">Kết quả dựa trên PTXT 2026, có thể thay đổi vào năm 2027.</p><div className="admission-methods" role="group" aria-label="Phương thức tuyển sinh">{admissionMethods.map(item => <button disabled={busy} key={item.id} aria-pressed={method === item.id} className={method === item.id ? 'selected' : ''} onClick={() => { setMethod(item.id); resetSearch(); setError(''); }}><span className="method-number">{item.number}</span><span><strong>{item.title}</strong><small>{item.subtitle}</small></span><span className={`method-status ${item.ready ? 'ready' : ''}`}>{item.ready ? 'Đang hoạt động' : 'Giao diện xem trước'}</span></button>)}</div>
-    {method !== 'THPT' ? <AdmissionMethodPreview key={method} method={method} /> : <>
+    <div className="admission-methods" role="group" aria-label="Phương thức tuyển sinh">{admissionMethods.map(item => <button disabled={busy} key={item.id} aria-pressed={method === item.id} className={method === item.id ? 'selected' : ''} onClick={() => { setMethod(item.id); resetSearch(); setError(''); }}><span className="method-number">{item.number}</span><span><strong>{item.title}</strong><small>{item.subtitle}</small></span><span className={`method-status ${item.ready ? 'ready' : ''}`}>{item.ready ? 'Đang hoạt động' : 'Giao diện xem trước'}</span></button>)}</div>
+    {method !== 'THPT' ? <ExamRecommendations key={method} exam={method==='THINKING'?'TSA':'HSA'} initialQuery={params.get('nganh')??''}/> : <ConfiguredAdmission method="THPT"><>
     {profileStatus && <p className="text-sm text-muted-foreground mb-5" role="status">{profileStatus}</p>}
     <div className="admissions-layout">
       <form onSubmit={search} className="soft-panel score-form">
@@ -144,18 +153,15 @@ export function BackendAdmissionsPage() {
           const value = e.target.value; editedScores.current = true; resetSearch(); setScores(old => { const next = { ...old }; if (value === '') delete next[key]; else next[key] = Number(value); return next; });
         }} /></label>)}</div>
         {year === 2026 ? <PriorityFields value={priority} disabled={busy} onChange={p => { setPriority(p); resetSearch(); }} /> : <p className="text-sm text-muted-foreground">Năm này chỉ tính tổng ba môn; quy tắc ưu tiên hiện được đối chiếu cho năm 2026.</p>}
-        <div className="score-bottom"><p role="status">{year !== null ? `Đang tra chương trình tuyển sinh ${year}` : yearError || 'Đang tải năm tuyển sinh…'}{yearError && <button type="button" className="underline ml-2" onClick={() => { setYearError(''); setYearRetry(n => n + 1); }}>Thử lại</button>}</p><button className="action-primary" disabled={busy || profileLoading || year === null}>{busy ? 'Đang tìm hướng đi…' : 'Khám phá gợi ý'}<ArrowRight size={17} /></button></div>
+        <div className="score-bottom"><p role="status">{year !== null ? `Đang tra chương trình tuyển sinh ${year}` : yearError || 'Đang tải năm tuyển sinh…'}{yearError && <button type="button" className="underline ml-2" onClick={() => { setYearError(''); setYearRetry(n => n + 1); }}>Thử lại</button>}</p><button className="action-primary" disabled={busy || profileLoading || year === null || combineHolland&&!quizId}>{busy ? 'Đang tìm hướng đi…' : 'Khám phá gợi ý'}<ArrowRight size={17} /></button></div>
       </form>
       <aside className="admissions-sidebar"><section className="personalize-panel" aria-labelledby="personalize-title"><div className="personalize-top"><span className="panel-icon"><ListFilter size={20}/></span></div><h2 id="personalize-title">Sắp xếp lựa chọn.</h2><p>Ưu tiên theo điểm của bạn so với điểm chuẩn của năm bạn chọn, sở thích Holland hoặc kết hợp cả hai.</p>
-        <label className="form-field">Sắp xếp theo<select disabled={busy} value={mode} onChange={e => { const next=e.target.value as RankingMode; setMode(next); setSubmitted(old=>old?[old[0],next,old[2],next==='BENCHMARK'?null:quizId,old[4]]:null); }}><option value="BENCHMARK">Chênh lệch với điểm chuẩn đã chọn</option><option value="INTEREST" disabled={!quizId}>Độ tương đồng Holland</option><option value="BALANCED" disabled={!quizId}>Kết hợp điểm & Holland</option></select></label>
-        <label className="form-field">Kết quả Holland<select disabled={busy} value={quizId ?? ''} onChange={e => { const id=e.target.value||null; setQuizId(id); const next=id?mode:'BENCHMARK'; setMode(next); setSubmitted(old=>old?[old[0],next,old[2],next==='BENCHMARK'?null:id,old[4]]:null); }}><option value="">Chưa chọn kết quả</option>{quizId && !history.some(h => h.id === quizId) && <option value={quizId}>Kết quả vừa khám phá</option>}{history.map(h => <option key={h.id} value={h.id}>{h.topCodes.join('')} · {new Date(h.createdAt).toLocaleDateString('vi-VN')}</option>)}</select></label>
-        {!quizId&&<p>Chọn hoặc <Link className="underline" to="/trac-nghiem">làm bài Holland</Link> để sắp xếp theo sở thích và kết hợp.</p>}
-        <p>{mode==='BALANCED'?'Kết hợp thứ hạng của chênh lệch điểm và Holland với trọng số bằng nhau. Chương trình thiếu một trong hai dữ liệu được xếp sau.':mode==='INTEREST'?'Độ tương đồng Holland cao hơn được xếp trước; đây là sở thích, không đo năng lực.':'Chênh lệch điểm cao hơn được xếp trước. Chương trình chưa đủ dữ liệu so sánh được xếp sau.'}</p>
+        <label className="form-field">Sắp xếp theo<select disabled={busy} value={mode} onChange={e => { const next=e.target.value as BenchmarkSort; setMode(next); updateSubmittedSort(next,combineHolland,quizId); }}>{benchmarkSortOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+        <HollandControl enabled={combineHolland} value={quizId} history={history} disabled={busy} onEnabledChange={enabled=>{setCombineHolland(enabled);updateSubmittedSort(mode,enabled,quizId);}} onResultChange={result=>{setQuizId(result);updateSubmittedSort(mode,combineHolland,result);}}/>
       </section><section className="search-help"><h3><Sparkles size={15} strokeWidth={1.5} />Chưa rõ mình thích gì?</h3><p>Không sao cả. Vài phút khám phá bản thân có thể giúp bạn nhìn thấy những điều thú vị.</p><Link to="/trac-nghiem">Mình thử khám phá nhé<ArrowUpRight size={13} /></Link></section></aside>
     </div>
-    <div className="prediction-roadmap"><Info size={19} /><div><strong>Trước khi đăng ký nguyện vọng</strong><p>Kết quả chỉ mang tính tham khảo, không bảo đảm trúng tuyển. Hãy kiểm tra điều kiện tuyển sinh trên website của trường.</p></div></div>
-    {error && <div role="alert" className="notice notice-error mt-6"><Info size={15} /><div>{error} {quizId && <button className="underline" onClick={() => { setMode('BENCHMARK'); setQuizId(null); resetSearch(); setError(''); }}>Thử chỉ dùng điểm môn học</button>}</div></div>}
-    {response ? <section className="search-results" ref={resultAnchor} aria-labelledby="results-title"><div className="section-heading"><div><p className="eyebrow"><ListFilter size={12} />THÊM VÀI KHẢ NĂNG DÀNH CHO BẠN</p><h2 id="results-title">Những hướng đi để tìm hiểu.</h2></div><span className="result-count">Đang hiển thị {visibleItems.length}/{response.total} chương trình</span></div><div className="admission-data-filters"><label className="form-field">Năm điểm chuẩn đối chiếu<select disabled={busy||loadingMore} value={referenceYear} onChange={e=>setReferenceYear(Number(e.target.value))}>{[2026,2025,2024].map(y=><option key={y} value={y}>{y}</option>)}</select></label><label className="form-field">Lọc ngành<input value={majorFilter} onChange={e=>setMajorFilter(e.target.value)} placeholder="Tên ngành cần tìm" /></label></div>{busy ? <p role="status" className="mt-5">Đang cập nhật kết quả…</p> : !visibleItems.length ? <div className="empty-panel mt-5"><Compass size={28} className="mx-auto" /><p>Chưa tìm thấy chương trình phù hợp. Thử bỏ bớt bộ lọc hoặc tìm ngành khác.</p></div> : <><div id="admission-program-results" className="program-grid">{visibleItems.map(item => <ProgramCard key={item.program.id} item={item} referenceYear={referenceYear} />)}</div>{response.hasMore&&<div className="flex justify-center mt-6"><button type="button" className="action-secondary" aria-controls="admission-program-results" disabled={busy||loadingMore} onClick={loadMore}>{loadingMore?'Đang tải thêm…':`Xem thêm ${Math.min(15,response.total-visibleItems.length)} kết quả · còn ${response.total-visibleItems.length}`}</button></div>}</>}</section> : <p className="idle-results" role="status">{busy ? <span className="spinner" /> : <Compass size={18} strokeWidth={1.4} />}{busy ? 'Đang kết nối điểm số với những lựa chọn của bạn…' : 'Mọi hành trình đều bắt đầu từ một bước nhỏ. Điền điểm khi bạn sẵn sàng nhé.'}</p>}
-    </>}
+    {error && <div role="alert" className="notice notice-error mt-6"><Info size={15} /><div>{error} {quizId && <button className="underline" onClick={() => { setCombineHolland(false); setQuizId(null); resetSearch(); setError(''); }}>Thử chỉ dùng điểm môn học</button>}</div></div>}
+    {response ? <section className="search-results" ref={resultAnchor} aria-labelledby="results-title"><div className="section-heading"><div><p className="eyebrow"><ListFilter size={12} />THÊM VÀI KHẢ NĂNG DÀNH CHO BẠN</p><h2 id="results-title">Những hướng đi để tìm hiểu.</h2></div><span className="result-count">Đang hiển thị {visibleItems.length}/{response.total} chương trình</span></div><div className="admission-data-filters"><label className="form-field">Năm điểm chuẩn đối chiếu<select disabled={busy||loadingMore} value={referenceYear} onChange={e=>setReferenceYear(Number(e.target.value))}>{[2026,2025,2024].map(y=><option key={y} value={y}>{y}</option>)}</select></label><label className="form-field">Lọc ngành<input value={majorFilter} onChange={e=>setMajorFilter(e.target.value)} placeholder="Tên ngành cần tìm" /></label></div>{busy ? <p role="status" className="mt-5">Đang cập nhật kết quả…</p> : !visibleItems.length ? <div className="empty-panel mt-5"><Compass size={28} className="mx-auto" /><p>Chưa tìm thấy chương trình phù hợp. Thử bỏ bớt bộ lọc hoặc tìm ngành khác.</p></div> : <><div id="admission-program-results" className="program-grid">{visibleItems.map(item => <ProgramCard key={item.program.id} item={item} referenceYear={referenceYear} />)}</div>{response.hasMore&&<div className="flex justify-center mt-6"><button type="button" className="action-secondary" aria-controls="admission-program-results" disabled={busy||loadingMore} onClick={loadMore}>{loadingMore?'Đang tải thêm…':`Xem thêm ${Math.min(15,response.total-visibleItems.length)} kết quả · còn ${response.total-visibleItems.length}`}</button></div>}</>}</section> : busy ? <p className="idle-results" role="status"><span className="spinner" />Đang kết nối điểm số với những lựa chọn của bạn…</p> : null}
+    </></ConfiguredAdmission>}
   </main>;
 }
