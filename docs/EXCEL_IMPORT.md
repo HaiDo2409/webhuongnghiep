@@ -1,4 +1,69 @@
-# Nhập dữ liệu nghề và tuyển sinh bằng Excel
+# Nhập / Xuất dữ liệu Excel hợp nhất v2
+
+Chức năng v2 được triển khai trong mã ngày 01/11/2026. Xem NOTES.md để biết bản local/production nào đã được kiểm tra; phần mô tả v1 bên dưới chỉ áp dụng cho file cũ.
+
+## Sử dụng mẫu mới
+
+1. Đăng nhập admin → **Nhập / Xuất dữ liệu** (tách khỏi **Nghề nghiệp**).
+2. Chọn **Xuất dữ liệu hiện tại** để cập nhật đúng mã, hoặc **Tải mẫu Excel mới** để bổ sung. Bản xuất gồm cả nội dung đang ẩn và mọi chương trình, không ép các công thức về THPT tổng ba môn.
+3. Sửa một hay nhiều sheet trong cùng một file `.xlsx`, tối đa 10 MB và 20.000 dòng mỗi sheet. Giữ `HUONG_DAN` với phiên bản mẫu; `QUY_TAC_COT` giải thích các cột. Không nhận công thức Excel, macro, liên kết workbook ngoài, ô lỗi hoặc sheet lạ.
+4. Chọn file → **Kiểm tra & xem trước**. Xem tổng thêm/sửa/giữ nguyên của từng loại; mở chi tiết trước/sau, lọc theo loại. Lỗi được báo theo sheet/dòng/cột. Bước này chỉ lưu kế hoạch xem trước, chưa cập nhật danh mục.
+5. Chọn **Xác nhận nhập…** sau khi kiểm tra. Các sheet được áp dụng chung một giao dịch; thay đổi bản ghi, tham chiếu hoặc liên kết sau preview sẽ chặn ghi. Gọi xác nhận lại cùng lượt không nhập trùng.
+6. Trong lịch sử, chọn **Hoàn tác → Xác nhận hoàn tác**. Hoàn tác phục hồi bản cũ khi dữ liệu và các liên kết phụ thuộc chưa bị sửa thêm. Nội dung mới có thể được giữ dưới dạng ẩn để bảo toàn tham chiếu/lịch sử; không xóa database người dùng.
+
+| Sheet | Nội dung |
+|---|---|
+| `TRUONG` | Mã/tên trường, website, công khai/ẩn, nguồn đề án/năm/trạng thái xác minh |
+| `NGANH_DAO_TAO` | Khóa ngành ổn định, tên, mã chính thức nếu có, nguồn và trạng thái xác minh |
+| `NGHE_NGHIEP` | Mã nghề, tên Việt/Anh, Holland, mô tả, nhóm/ngành tham khảo, kỹ năng, STEM, lương ước tính và nguồn, triển vọng |
+| `CHUONG_TRINH` | Khóa chương trình, mã trường/khóa ngành, tên/mã ngành, năm, tổ hợp, công thức/thang, nguồn/trạng thái |
+| `DIEM_CHUAN` | Chương trình, vị trí lưu, năm, phương thức, tổ hợp nếu có, thang, điểm và nguồn/trạng thái |
+| `TAG` | Mã/tên tag, hoạt động/ngừng sử dụng |
+| `TAG_NGHE` / `TAG_CHUONG_TRINH` | Liên kết theo mã và thao tác `GAN` hoặc `GO` |
+| `LOAI_TRU_GOI_Y` | `LOAI_TRU` hoặc `KHOI_PHUC` cho cặp nghề–chương trình |
+
+## Bản quy tắc tải riêng
+
+Trong **Nhập / Xuất dữ liệu**, chọn **Tải bản quy tắc** để nhận `Quy_tac_nhap_Excel_v2.xlsx`. Đây là tài liệu đọc khi điền file, không phải file dữ liệu để tải lên nhập.
+
+Bản quy tắc có bốn sheet và dùng cùng nội dung với hướng dẫn đi kèm file mẫu/file xuất:
+
+- `HUONG_DAN`: quy trình, giới hạn, mã liên kết, ô trống/#XOA, trạng thái, nguồn và cách xác nhận.
+- `QUY_TAC_COT`: từng cột của từng sheet, bắt buộc khi thêm mới, điều kiện đi kèm và ví dụ định dạng.
+- `VI_DU_DUNG_SAI`: các tình huống mã, tổ hợp, điểm/thang, tag, lương và nguồn; đánh dấu rõ là minh họa, không phải dữ liệu đã xác minh.
+- `KIEM_TRA_TRUOC_NHAP`: 10 bước tự rà trước khi tải lên và xác nhận.
+
+Các sheet hướng dẫn không được nhập thành dữ liệu danh mục, nhưng vẫn bị kiểm tra nếu có công thức Excel/ô lỗi. Endpoint tải quy tắc `/api/admin/catalog-imports/rules` yêu cầu ADMIN như các nút tải mẫu/xuất dữ liệu. Bản tải riêng không chứa dữ liệu danh mục thực tế hoặc dữ liệu học sinh.
+
+## Quy tắc bảo toàn dữ liệu
+
+- Cột mã giữ dạng văn bản. Trường, tag giữ mã đã có; nghề dùng O*NET và bản ghi cũ chưa có O*NET giữ khóa từ bản xuất. Ngành/chương trình dùng khóa ổn định từ file xuất, không ghép theo tên gần giống. Có thể tham chiếu bản ghi đã có trong database, không bắt buộc lặp lại mọi dòng trong file.
+- Sheet/dòng không có trong file giữ nguyên. Ô trống giữ giá trị cũ. `#XOA` chỉ xóa giá trị tùy chọn hoặc bỏ một mốc điểm, không xóa trường/nghề/chương trình và không thay đổi khóa. Muốn ẩn một nội dung, nhập `FALSE` ở cột trạng thái.
+- `GAN` thêm đúng một quan hệ, `GO` gỡ đúng quan hệ đó; không thay toàn bộ danh sách tag. Tag ADMIN, nguồn gốc tag, các quan hệ khác và loại trừ gợi ý được giữ lại. Tag hoạt động hay không vẫn được xuất đầy đủ; chỉ tag đang hoạt động mới tham gia gợi ý công khai.
+- Nghề/chương trình mới mặc định chưa công khai; trường/tag mới mặc định hoạt động. Muốn thay trạng thái cần điền rõ TRUE/FALSE. Không tự đánh dấu đã xác minh; TRUE là xác nhận do admin nhập sau khi đối chiếu.
+- Nghề có lương cần cả thấp/cao, kỳ MONTH, khu vực/năm/nguồn; giữ nhãn ước tính trên giao diện học sinh. Không biến Holland, mức khớp tag hay chênh lệch điểm thành xác suất đỗ.
+- Một số thông tin nguồn/metadata và hồ sơ Holland của chương trình nằm trong cột JSON ẩn `du_lieu_bo_sung`/`ho_so_holland` để xuất–nhập cùng database không mất thông tin. Các trường thông thường được sửa bằng cột riêng; không cần chỉnh cột JSON. Không sửa công thức không hiểu rõ hoặc dùng file Excel để chạy mã.
+- Bản xuất → nhập nguyên trạng phải giữ nguyên dữ liệu, ID, revision, công thức, điểm, tag và quan hệ. File danh mục không chứa tài khoản, bài làm học sinh, bản tin, PDF hay cấu hình/bí mật; không thay thế bản sao lưu PostgreSQL và không được xem là công cụ sao chép toàn bộ database.
+
+## Điểm chuẩn và công thức
+
+- `vi_tri=WORKBOOK`: điểm gốc theo phương thức, giữ trạng thái thiếu/ngoài thang và dữ liệu gốc khi xuất lại. Dòng sửa/nhập mới có điểm phải phù hợp thang và tối đa hai chữ số thập phân. `HISTORY`: lịch sử THPT theo năm/tổ hợp. `CURRENT`: mốc THPT hiện tại của chương trình. Không lấy mốc phương thức khác làm điểm THPT.
+- THPT thang 30/40; HSA thang 150; TSA thang 100. HSA/TSA là điểm cuối cùng theo hợp đồng hiện tại, không quy đổi hoặc cộng ưu tiên/thưởng khi nhập. SPT/VACT được lưu tham khảo với thang khai rõ, chưa có giao diện tra riêng.
+- Không thay ô thiếu bằng 0. Khi muốn bỏ một mốc hiện có, nhập `#XOA` ở `diem`; không tự lấy điểm của năm khác.
+- Giữ nguyên công thức và thang khi chỉ sửa nội dung hoặc điểm. Công thức THPT nội bộ hỗ trợ các kế hoạch đã có; mô tả công thức khác được giữ để tham khảo và không tự chạy như mã. Cấu hình quy đổi tùy biến có phiên bản/kiểm thử vẫn quản lý riêng ở **Công thức xét tuyển**, không nằm trong file danh mục.
+- Dữ liệu HSA/TSA sửa bằng v2 được luồng tra cứu đọc theo phương thức/năm/thang hợp lệ, không phụ thuộc khóa bộ dữ liệu seed gốc. Giao diện học sinh chọn mốc 2026/2025/2024; chỉ dùng điểm được lưu đúng năm, không dùng bộ seed 2026 thay cho năm khác.
+- V23 mở giới hạn lưu mốc THPT hiện tại từ 30 lên 40. Việc được lưu không tự xác nhận đủ điều kiện so sánh; tiếp tục áp dụng `ThptComparisonPolicy` và `ThptScoringPlan`.
+
+## Tương thích và vận hành
+
+API v2: `/api/admin/catalog-imports/{template,export,preview}`, lịch sử tại `/api/admin/catalog-imports`, xác nhận/hoàn tác tại `/{id}/commit` và `/{id}/revert`. Mọi API kiểm tra ADMIN; thao tác ghi cần CSRF. Dùng bảng lịch sử hiện có với phiên bản v2 riêng, lưu snapshot trước/sau, kiểm tra revision/tham chiếu và nhật ký. Không đưa nội dung file vào log.
+
+Phần **Nhập mẫu cũ v1 hoặc file nghề 7 cột** vẫn có trong mục nhập/xuất. Lịch sử v1/v2 tách riêng, không dùng API v1 xác nhận/hoàn tác kế hoạch v2. Mẫu v1 chỉ cập nhật THPT tổng ba môn thang 30; backend chặn v1 ghi đè chương trình công thức riêng, bản xuất v1 bỏ các chương trình không tương thích. Để quản lý toàn bộ danh mục, dùng v2.
+
+---
+
+## Tài liệu mẫu cũ v1
+
 
 Đã bổ sung **tag dùng chung giữa nghề và chương trình** và loại trừ/khôi phục gợi ý trong admin. Xem [cách dùng và quy tắc khớp tag](TAG_MATCHING.md). Excel v1 giữ nguyên các tag đã gắn khi cập nhật trên cùng database, nhưng chưa xuất/nhập bộ tag; cần sao lưu PostgreSQL để giữ đầy đủ dữ liệu.
 

@@ -79,6 +79,7 @@ public class CareerImportService {
     public Object apply(UUID id,UUID actorId) {
         jdbc.execute("select pg_advisory_xact_lock(74310501)");
         var job=jobs.lockById(id).orElseThrow(ApiException::missing);
+        if(job.supplements.path("version").asText().equals(CatalogV2Workbook.VERSION))throw ApiException.invalid("Dùng mục Nhập / Xuất dữ liệu mới cho lần nhập này.");
         if(job.status.equals("COMMITTED")) return summary(job);
         if(!job.status.equals("PREVIEW")) throw ApiException.invalid("Lần nhập đã được khôi phục, hãy tạo xem trước mới.");
         var rows=mapper.convertValue(job.rows,new TypeReference<List<Planned>>(){});ArrayNode changes=mapper.createArrayNode();
@@ -102,13 +103,14 @@ public class CareerImportService {
         }
     }
     @Transactional(readOnly=true)
-    public List<Object> history() {actor.admin();return jobs.findTop30ByOrderByCreatedAtDesc().stream().map(this::summary).toList();}
+    public List<Object> history() {actor.admin();return jobs.findTop30ByOrderByCreatedAtDesc().stream().filter(j->!j.supplements.path("version").asText().equals(CatalogV2Workbook.VERSION)).map(this::summary).toList();}
     @Transactional(readOnly=true)
     public Object detail(UUID id) {actor.admin();return jobs.findById(id).orElseThrow(ApiException::missing);}
     private Object summary(CareerImportJobEntity job) {return Map.of("id",job.id,"filename",job.filename,"status",job.status,"checksum",job.checksum,"createdAt",job.createdAt,"rows",job.rows.size(),"changes",job.changes.size());}
     @Transactional
     public Object revert(UUID id) {
         var user=actor.admin();jdbc.execute("select pg_advisory_xact_lock(74310501)");var job=jobs.lockById(id).orElseThrow(ApiException::missing);
+        if(job.supplements.path("version").asText().equals(CatalogV2Workbook.VERSION))throw ApiException.invalid("Dùng mục Nhập / Xuất dữ liệu mới cho lần nhập này.");
         if(job.status.equals("REVERTED"))return summary(job);
         if(!job.status.equals("COMMITTED"))throw ApiException.invalid("Chỉ có thể hoàn tác lần nhập đã áp dụng.");
         supplements.revert(job.supplements);

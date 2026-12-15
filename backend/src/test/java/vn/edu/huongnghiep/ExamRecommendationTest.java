@@ -42,6 +42,18 @@ class ExamRecommendationTest {
         for(String value:List.of("-1","151")){var d=context();((ObjectNode)d.path("workbook").path("cutoffs").get(0)).put("score",new BigDecimal(value));assertThat(cutoff(d,Exam.HSA,2026)).isEmpty();}
         var d=context();((ObjectNode)d.path("workbook").path("cutoffs").get(1)).put("status","MISSING");assertThat(cutoff(d,Exam.TSA,2026)).isEmpty();
     }
+    @Test void historicalPointsAreSelectedByExactExamAndYearWithoutReusing2026()throws Exception{
+        var d=context();var points=(com.fasterxml.jackson.databind.node.ArrayNode)d.path("workbook").path("cutoffs");
+        points.addObject().put("method","HSA").put("year",2025).put("score",99).put("scale",150).put("status","AVAILABLE");
+        points.addObject().put("method","HSA").put("year",2024).put("score",95).put("scale",150).put("status","AVAILABLE");
+        points.addObject().put("method","TSA").put("year",2025).put("score",61).put("scale",100).put("status","AVAILABLE");
+        points.addObject().put("method","TSA").put("year",2024).put("score",58).put("scale",100).put("status","AVAILABLE");
+        assertThat(cutoff(d,Exam.HSA,2025)).contains(new BigDecimal("99"));assertThat(cutoff(d,Exam.HSA,2024)).contains(new BigDecimal("95"));
+        assertThat(cutoff(d,Exam.TSA,2025)).contains(new BigDecimal("61"));assertThat(cutoff(d,Exam.TSA,2024)).contains(new BigDecimal("58"));
+        assertThat(cutoff(d,Exam.HSA,2023)).isEmpty();assertThat(cutoff(d,Exam.HSA,2026)).contains(new BigDecimal("105"));
+        ((ObjectNode)d.path("workbook")).remove("datasetVersion");((ObjectNode)d.path("workbook")).put("catalogImportVersion","STEM_COMPASS_CATALOG_V2");
+        assertThat(cutoff(d,Exam.TSA,2024)).contains(new BigDecimal("58"));
+    }
     @Test void bandsHaveInclusiveHalfPointBoundaries(){
         assertThat(ExamRecommendationService.band(new BigDecimal("-0.51"))).isEqualTo(Band.BELOW);
         for(String difference:List.of("-0.50","0","0.50"))assertThat(ExamRecommendationService.band(new BigDecimal(difference))).isEqualTo(Band.NEAR);

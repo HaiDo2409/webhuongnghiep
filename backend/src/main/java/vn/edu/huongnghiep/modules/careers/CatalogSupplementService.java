@@ -21,6 +21,12 @@ public class CatalogSupplementService {
     private static int year(String value) {try {int y=Integer.parseInt(value);if(y<2000||y>2099)throw new Exception();return y;}catch(Exception e){throw ApiException.invalid("Năm phải từ 2000 đến 2099.");}}
     private static boolean bool(String value) {if(!Set.of("TRUE","FALSE").contains(value))throw ApiException.invalid("Giá trị logic phải là TRUE hoặc FALSE.");return value.equals("TRUE");}
     private static String required(Map<String,String> row,String key) {String value=row.getOrDefault(key,"");if(value.isBlank()||value.length()>255)throw ApiException.invalid("Thiếu hoặc sai trường "+key);return value;}
+    public static boolean legacyCompatible(ProgramEntity p){
+        var d=p.admissionDetails;if(d==null)return true;
+        if(d.hasNonNull("formula")&&!d.path("formula").asText().equals("THPT_STANDARD_30")||d.hasNonNull("scale")&&d.path("scale").asInt()!=30)return false;
+        String f=d.path("workbook").path("formula").asText().replaceAll("\\s+","");
+        return f.isBlank()||Arrays.stream(f.split(";")).allMatch(GROUPS::containsKey)||Set.of("D01","Toán+Văn+TiếngAnh","Văn+Sử+TiếngAnh","THPT_STANDARD_30").contains(f);
+    }
     public JsonNode plan(CatalogSupplementReader.Data data,Set<String> codes,List<CareerWorkbookReader.Issue> errors) {
         ObjectNode result=mapper.createObjectNode();result.set("data",mapper.valueToTree(data));ObjectNode revisions=result.putObject("programRevisions");ObjectNode majorBefore=result.putObject("majorBefore");
         Map<String,Map<String,String>> majors=new HashMap<>();Set<String> names=new HashSet<>(),links=new HashSet<>(),keys=new HashSet<>(),benchmarks=new HashSet<>();Map<String,Map<String,String>> programRows=new HashMap<>();Map<String,BigDecimal> annualCutoffs=new HashMap<>();
@@ -41,7 +47,7 @@ public class CatalogSupplementService {
             if(!"THPT".equals(row.get("method"))||!"30".equals(row.get("scale"))||!"THPT_STANDARD_30".equals(row.get("formula")))throw ApiException.invalid("Mẫu v1 chỉ tính chương trình THPT thang 30, tổng 3 môn không hệ số. Không nhập công thức khác vào đây.");
             var groups=Arrays.asList(row.get("subject_groups").split(";"));if(groups.isEmpty()||groups.stream().anyMatch(g->!GROUPS.containsKey(g.strip()))||new HashSet<>(groups).size()!=groups.size())throw ApiException.invalid("Tổ hợp sai hoặc bị trùng.");
             if(!CareerWorkbookReader.validUrl(row.get("source_url")))throw ApiException.invalid("Chương trình cần nguồn chính thức HTTP/HTTPS.");bool(row.get("published"));bool(row.get("verified"));
-            var old=programs.findById(programId(key)).orElse(null);revisions.put(key,old==null?-1:old.revision);
+            var old=programs.findById(programId(key)).orElse(null);if(old!=null&&!legacyCompatible(old))throw ApiException.invalid("Chương trình dùng công thức riêng. Hãy cập nhật bằng mẫu hợp nhất v2 để giữ đúng công thức/thang điểm.");revisions.put(key,old==null?-1:old.revision);
         }catch(Exception e){errors.add(issue(row,"CHUONG_TRINH",e));}
         for(var row:data.benchmarks())try {
             var p=programRows.get(row.get("program_key"));if(p==null)throw ApiException.invalid("program_key không có trong CHUONG_TRINH.");

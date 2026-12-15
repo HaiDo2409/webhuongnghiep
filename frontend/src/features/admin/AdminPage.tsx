@@ -16,7 +16,8 @@ import { errorMessage, type Program, type QuizVersion, type QuizType, type Quest
 import { HOLLAND_LABELS } from '@/pages/trac-nghiem/data/questions';
 import { MI_LABELS } from '@/pages/trac-nghiem/data/mi-questions';
 import { BenchmarkHistoryEditor } from './BenchmarkHistoryEditor';
-import { CareerImportPanel } from './CareerImportPanel';
+import { CareerEditor } from './CareerEditor';
+import { CatalogImportPanel } from './CatalogImportPanel';
 import { CatalogTagManager, TagPicker } from './CatalogTags';
 import { ProgramSchoolList } from './ProgramSchoolList';
 import { WorkbookPoints } from '../schools/SchoolDirectory';
@@ -91,8 +92,8 @@ export function AdminPage() {
     {error && <p role="alert" className="bg-red-50 text-red-700 p-4 rounded-xl">{error}</p>}
     {message && <p role="status" className="bg-green-50 text-green-700 p-4 rounded-xl">{message}</p>}
     <AdminNavigation value={tab} onChange={setTab}/>
-    {tab !== 'admission-rules' && tab !== 'learning' && tab !== 'news' && tab !== 'statistics' && tab !== 'access' && <CatalogTagManager />}
-    {tab==='admission-rules'?<AdmissionRuleManager/>:tab==='questions'?<section className="journey-panel"><h2>Hỏi đáp & phản hồi</h2><p>Xem câu hỏi và gửi câu trả lời trong hộp thư riêng của nhà trường.</p><Link className="action-primary" to="/admin/hoi-dap">Mở hộp thư hỏi đáp →</Link></section>:tab==='access'?<SchoolAccessManager/>:tab==='statistics'?<StudentStatistics/>:tab==='learning'?<LearningManager/>:tab==='news'?<NewsManager/>:tab==='schools'?<SchoolManager onChanged={async()=>{await load();setProgram(blankProgram());}}/>:tab === 'careers' ? <CareerImportPanel /> : tab === 'programs' ? <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-6">
+    {tab !== 'imports' && tab !== 'admission-rules' && tab !== 'learning' && tab !== 'news' && tab !== 'statistics' && tab !== 'access' && <CatalogTagManager />}
+    {tab==='admission-rules'?<AdmissionRuleManager/>:tab==='questions'?<section className="journey-panel"><h2>Hỏi đáp & phản hồi</h2><p>Xem câu hỏi và gửi câu trả lời trong hộp thư riêng của nhà trường.</p><Link className="action-primary" to="/admin?tab=questions&chat=hoi-dap">Mở hộp thư hỏi đáp →</Link></section>:tab==='access'?<SchoolAccessManager/>:tab==='statistics'?<StudentStatistics/>:tab==='learning'?<LearningManager/>:tab==='news'?<NewsManager/>:tab==='schools'?<SchoolManager onChanged={async()=>{await load();setProgram(blankProgram());}}/>:tab === 'imports' ? <CatalogImportPanel /> : tab === 'careers' ? <CareerEditor /> : tab === 'programs' ? <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-6">
       <ProgramSchoolList programs={programs} schools={schools} selectedId={program.id} onSelect={p=>setProgram({...p,sourceUrl:p.sourceUrl??''})} onNew={()=>setProgram(blankProgram())}/>
       <div className="min-w-0 space-y-5"><form ref={programForm} className="bg-white border rounded-2xl p-6 space-y-4 min-w-0" onSubmit={e => {
         e.preventDefault(); void action(async () => {

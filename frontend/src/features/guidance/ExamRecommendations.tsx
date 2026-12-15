@@ -18,6 +18,7 @@ export function ExamRecommendations({ exam, initialQuery = '' }: { exam: Exam; i
   const scale = exam === 'HSA' ? 150 : 100;
   const [score, setScore] = useState(''), [submittedScore, setSubmittedScore] = useState<number | null>(null);
   const [query, setQuery] = useState(initialQuery), [sort, setSort] = useState<BenchmarkSort>('NEAR');
+  const [referenceYear, setReferenceYear] = useState(2026);
   const [combineHolland, setCombineHolland] = useState(false);
   const [quizId, setQuizId] = useState<string | null>(activeResult), [history, setHistory] = useState<QuizResult[]>([]);
   const [offset, setOffset] = useState(0), [data, setData] = useState<ExamResponse | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [retry, setRetry] = useState(0);
@@ -31,13 +32,13 @@ export function ExamRecommendations({ exam, initialQuery = '' }: { exam: Exam; i
     const controller = new AbortController(); let live = true;
     const timer = setTimeout(() => {
       setBusy(true); setError('');
-      examRecommendations({ exam, score: submittedScore, referenceYear: 2026, query, band: sort, sort: combineHolland ? 'BALANCED' : 'SCORE', quizResultId: combineHolland ? quizId : null, offset, limit: 15 }, controller.signal)
+      examRecommendations({ exam, score: submittedScore, referenceYear, query, band: sort, sort: combineHolland ? 'BALANCED' : 'SCORE', quizResultId: combineHolland ? quizId : null, offset, limit: 15 }, controller.signal)
         .then(value => { if (live) setData(old => ({ ...value, items: offset > 0 && old ? [...old.items, ...value.items] : value.items })); })
         .catch(e => { if (live) setError(errorMessage(e)); })
         .finally(() => { if (live) setBusy(false); });
     }, 200);
     return () => { live = false; clearTimeout(timer); controller.abort(); };
-  }, [exam, submittedScore, query, sort, combineHolland, quizId, offset, retry]);
+  }, [exam, submittedScore, referenceYear, query, sort, combineHolland, quizId, offset, retry]);
   function resetResults() { setOffset(0); setData(null); setError(''); setBusy(false); }
   function search(e: React.FormEvent) {
     e.preventDefault(); if (combineHolland && !quizId) return; resetResults(); setSubmittedScore(Number(score)); setRetry(n => n + 1);
@@ -47,7 +48,7 @@ export function ExamRecommendations({ exam, initialQuery = '' }: { exam: Exam; i
       <form onSubmit={search} className="soft-panel score-form">
         <div className="panel-heading"><span className="panel-icon"><Calculator size={19} /></span><div><h2>Nhập điểm {exam} cuối cùng</h2><p>Tìm ngành và trường theo điểm của bạn</p></div></div>
         <label className="form-field">Điểm {exam} cuối cùng<input required type="number" inputMode="decimal" min={0} max={scale} step="0.01" value={score} placeholder={`Từ 0 đến ${scale}`} onChange={e => { setScore(e.target.value); setSubmittedScore(null); resetResults(); }} /><small>Thang {scale} · Điểm đã hoàn tất ưu tiên và điểm thưởng nếu có.</small></label>
-        <p className="text-sm">Đối chiếu với điểm chuẩn {exam} năm 2026.</p>
+        <label className="form-field">Năm điểm chuẩn đối chiếu<select value={referenceYear} onChange={e => { setReferenceYear(Number(e.target.value)); resetResults(); }}>{[2026, 2025, 2024].map(year => <option key={year} value={year}>{year}</option>)}</select></label>
         <button className="action-primary mt-5" disabled={busy || score === '' || combineHolland && !quizId}>{busy && offset === 0 ? 'Đang tìm gợi ý…' : 'Khám phá gợi ý'}<ArrowRight size={17} /></button>
       </form>
       <aside className="admissions-sidebar"><section className="personalize-panel space-y-4"><h2>Tìm lựa chọn của bạn</h2>
@@ -59,7 +60,7 @@ export function ExamRecommendations({ exam, initialQuery = '' }: { exam: Exam; i
     </div>
     {error && <p role="alert" className="notice notice-error">{error} <button className="underline" onClick={() => setRetry(n => n + 1)}>Thử lại</button>{combineHolland && <button className="underline ml-3" onClick={() => { setCombineHolland(false); setQuizId(null); resetResults(); }}>Chỉ dùng điểm {exam}</button>}</p>}
     {data && <section className="search-results" aria-label={`Kết quả gợi ý ${exam}`}><div className="section-heading"><h2>Những hướng đi để tìm hiểu</h2><span className="result-count">Đang hiển thị {data.items.length}/{data.total} chương trình</span></div>
-      {!data.items.length ? <div className="empty-panel"><Compass className="mx-auto" size={28} /><p>Chưa tìm thấy kết quả theo bộ lọc. Thử tên ngành hoặc trường khác.</p></div> : <div className="program-grid mt-5">{data.items.map(item => {
+      {!data.items.length ? <div className="empty-panel"><Compass className="mx-auto" size={28} /><p>{data.referenceYearAvailable === false ? `Chưa có điểm chuẩn ${exam} năm ${data.referenceYear} để đối chiếu.` : 'Chưa tìm thấy kết quả theo bộ lọc. Thử tên ngành hoặc trường khác.'}</p></div> : <div className="program-grid mt-5">{data.items.map(item => {
         const p = item.program, name = programName(p.major);
         return <article className="program-card" key={p.id}>
           <div className="program-card-top"><span className="school-label">{p.shortName}{publicProgramCode(p) && ` · ${publicProgramCode(p)}`}</span><SaveBookmarkButton item={{ id: `program-${p.id}`, type: 'program', programId: p.id, schoolCode: p.shortName, name, subtitle: p.school, tag: p.shortName }} /></div>

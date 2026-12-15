@@ -185,6 +185,47 @@ class LocalPostgresTest {
         mvc.perform(delete("/api/admin/learning-resources/"+id).with(localLogin()).with(csrf()).param("revision",saved.path("revision").asText())).andExpect(status().isOk());
         mvc.perform(get("/api/learning-resources")).andExpect(jsonPath("$.portals[?(@.id=='"+id+"')]").isEmpty());
     }
+    @Test void hiddenChatPreservesHistoryIsPerAdminAndReturnsOnlyForANewUserMessage() throws Exception {
+        String name="Hidden fixture "+UUID.randomUUID();
+        var owner=statsStudent("hide",name,"Test","12");
+        var admin=statsStudent("hide","Admin one","Test","12");admin.role="ADMIN";users.saveAndFlush(admin);
+        var second=statsStudent("hide","Admin two","Test","12");second.role="ADMIN";users.saveAndFlush(second);
+        long baseline=mapper.readTree(mvc.perform(get("/api/admin/chat/summary").with(user(admin.id.toString()))).andReturn().getResponse().getContentAsString()).path("unread_count").asLong();
+        String payload=mapper.writeValueAsString(Map.of("body","Keep this message","requestId",UUID.randomUUID()));
+        var first=mapper.readTree(mvc.perform(post("/api/me/chat/messages").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(payload)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        String path="/api/admin/chat/"+owner.id;
+        mvc.perform(post(path+"/hide").with(user(admin.id.toString())).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(Map.of("throughSeq",first.path("seq").asLong())))).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/chat/conversations").with(user(admin.id.toString())).param("q",name)).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/admin/chat/summary").with(user(admin.id.toString()))).andExpect(jsonPath("$.unread_count").value(baseline));
+        mvc.perform(get("/api/admin/chat/conversations").with(user(second.id.toString())).param("q",name)).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/me/chat/messages").with(user(owner.id.toString()))).andExpect(jsonPath("$.messages[0].id").value(first.path("id").asText()));
+        // Retrying the same send must not bring the hidden conversation back.
+        mvc.perform(post("/api/me/chat/messages").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(payload)).andExpect(status().isOk());
+        mvc.perform(post(path+"/messages").with(user(second.id.toString())).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(Map.of("body","Admin reply","requestId",UUID.randomUUID())))).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/chat/conversations").with(user(admin.id.toString())).param("q",name)).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(post("/api/me/chat/messages").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(Map.of("body","New question","requestId",UUID.randomUUID())))).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/chat/conversations").with(user(admin.id.toString())).param("q",name).param("status","UNREAD")).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].unread_count").value(2));
+        mvc.perform(get("/api/admin/chat/summary").with(user(admin.id.toString()))).andExpect(jsonPath("$.unread_count").value(baseline+2));
+        mvc.perform(get("/api/me/chat/messages").with(user(owner.id.toString()))).andExpect(jsonPath("$.messages.length()").value(3)).andExpect(jsonPath("$.messages[0].body").value("Keep this message"));
+        var fresh=mapper.readTree(mvc.perform(get(path+"/messages").with(user(admin.id.toString()))).andReturn().getResponse().getContentAsString());
+        mvc.perform(post(path+"/hide").with(user(admin.id.toString())).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(Map.of("throughSeq",fresh.path("conversation").path("last_seq").asLong())))).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/chat/conversations").with(user(admin.id.toString())).param("q",name)).andExpect(jsonPath("$.length()").value(0));
+    }
+    @Test void hidingChatRequiresAdminCsrfAndRejectsAStaleMessageCursor() throws Exception {
+        String name="Hide conflict "+UUID.randomUUID();var owner=statsStudent("hideConflict",name,"Test","12");
+        var admin=statsStudent("hideConflict","Admin","Test","12");admin.role="ADMIN";users.saveAndFlush(admin);
+        var teacher=statsStudent("hideConflict","Teacher","Test","12");teacher.role="TEACHER";users.saveAndFlush(teacher);
+        var first=mapper.readTree(mvc.perform(post("/api/me/chat/messages").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(Map.of("body","Before","requestId",UUID.randomUUID())))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        String hide=mapper.writeValueAsString(Map.of("throughSeq",first.path("seq").asLong())),path="/api/admin/chat/"+owner.id+"/hide";
+        mvc.perform(post(path).with(csrf()).contentType("application/json").content(hide)).andExpect(status().isUnauthorized());
+        mvc.perform(post(path).with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(hide)).andExpect(status().isForbidden());
+        mvc.perform(post(path).with(user(teacher.id.toString())).with(csrf()).contentType("application/json").content(hide)).andExpect(status().isForbidden());
+        mvc.perform(post(path).with(user(admin.id.toString())).contentType("application/json").content(hide)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/me/chat/messages").with(user(owner.id.toString())).with(csrf()).contentType("application/json").content(mapper.writeValueAsString(Map.of("body","Arrived while hiding","requestId",UUID.randomUUID())))).andExpect(status().isOk());
+        mvc.perform(post(path).with(user(admin.id.toString())).with(csrf()).contentType("application/json").content(hide)).andExpect(status().isConflict());
+        mvc.perform(get("/api/admin/chat/conversations").with(user(admin.id.toString())).param("q",name)).andExpect(jsonPath("$.length()").value(1));
+        org.junit.jupiter.api.Assertions.assertEquals(0L,jdbc.queryForObject("select count(*) from feedback_chat_reads where user_id=? and hidden_through_seq>0",Long.class,owner.id));
+    }
     @Test void chatUnreadIsPerAdminAndAcknowledgesOnlyFetchedMessages() throws Exception {
         var owner=statsStudent("chatRead","Unread fixture","Test","12");var outsider=statsStudent("chatRead","Other","Test","12");
         var admin=statsStudent("chatRead","Admin one","Test","12");admin.role="ADMIN";users.saveAndFlush(admin);
@@ -754,9 +795,12 @@ class LocalPostgresTest {
     @Test void finalExamValidationCsrfOwnershipSnapshotsAndHiddenSchools()throws Exception{
         var request=examRequest("TSA",80);
         mvc.perform(post("/api/admissions/exam-recommendations").contentType("application/json").content(request.toString())).andExpect(status().isForbidden());
-        for(var invalid:List.of(request.deepCopy().put("score",101),request.deepCopy().put("score",-1),request.deepCopy().put("score",80.001),request.deepCopy().put("exam","SPT"),request.deepCopy().put("referenceYear",2025),request.deepCopy().put("limit",51),request.deepCopy().put("offset",-1),request.deepCopy().put("sort","HOLLAND"))){
+        for(var invalid:List.of(request.deepCopy().put("score",101),request.deepCopy().put("score",-1),request.deepCopy().put("score",80.001),request.deepCopy().put("exam","SPT"),request.deepCopy().put("referenceYear",1999),request.deepCopy().put("limit",51),request.deepCopy().put("offset",-1),request.deepCopy().put("sort","HOLLAND"))){
             mvc.perform(post("/api/admissions/exam-recommendations").with(csrf()).contentType("application/json").content(invalid.toString())).andExpect(status().is4xxClientError());
         }
+        // V2 accepts a requested year but never reuses the 2026 source for another year.
+        var missingYear=examResults(request.deepCopy().put("referenceYear",2025));
+        org.assertj.core.api.Assertions.assertThat(missingYear.path("total").asInt()).isZero();
         var student=statsStudent("exam","Private","Test","12");var result=statsAttempt(student.id,"HOLLAND",Instant.now(),Map.of("R",80.0),false);request.put("quizResultId",result.toString());
         mvc.perform(post("/api/admissions/exam-recommendations").with(localLogin()).with(csrf()).contentType("application/json").content(request.toString())).andExpect(status().isNotFound());
         for(String sort:List.of("HOLLAND","BALANCED")){
@@ -772,7 +816,28 @@ class LocalPostgresTest {
         long count=jdbc.queryForObject("select count(*) from recommendation_runs",Long.class);
         mvc.perform(post("/api/admissions/exam-recommendations").with(localLogin()).with(csrf()).contentType("application/json").content(request.toString())).andExpect(status().isOk());entityManager.flush();
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from recommendation_runs",Long.class)).isEqualTo(count+1);
-        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select (result_snapshot->>'score')::numeric from recommendation_runs where algorithm_version='final-exam-cutoff-sort-2026-v3' order by created_at desc limit 1",java.math.BigDecimal.class)).isEqualByComparingTo("80");
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select (result_snapshot->>'score')::numeric from recommendation_runs where algorithm_version='final-exam-cutoff-sort-v4' order by created_at desc limit 1",java.math.BigDecimal.class)).isEqualByComparingTo("80");
+    }
+    @Test void finalExamHistoricalYearsUseLatestProgramsAndReportMissingDataHonestly()throws Exception{
+        var candidates=entityManager.createQuery("select p from ProgramEntity p where p.published=true and p.admissionYear=2026 and p.schoolId in (select s.id from SchoolEntity s where s.active=true)",ProgramEntity.class).setMaxResults(2).getResultList();
+        String query="QA-NAM-"+UUID.randomUUID();int i=0;
+        for(var p:candidates){p.major=query+" "+i;var d=(com.fasterxml.jackson.databind.node.ObjectNode)p.admissionDetails.deepCopy();if(!d.path("workbook").isObject())d.putObject("workbook");var w=(com.fasterxml.jackson.databind.node.ObjectNode)d.path("workbook");w.put("catalogImportVersion","STEM_COMPASS_CATALOG_V2");if(!w.path("cutoffs").isArray())w.putArray("cutoffs");var points=(com.fasterxml.jackson.databind.node.ArrayNode)w.path("cutoffs");
+            points.addObject().put("method","HSA").put("year",2025).put("scale",150).put("score",100+i).put("status","AVAILABLE");
+            points.addObject().put("method","TSA").put("year",2024).put("scale",100).put("score",60+i).put("status","AVAILABLE");p.admissionDetails=d;i++;
+        }entityManager.flush();
+        var hsa=examResults(examRequest("HSA",110).put("referenceYear",2025).put("query",query));
+        org.assertj.core.api.Assertions.assertThat(hsa.path("total").asInt()).isEqualTo(2);org.assertj.core.api.Assertions.assertThat(hsa.path("referenceYearAvailable").asBoolean()).isTrue();
+        for(var item:hsa.path("items")){org.assertj.core.api.Assertions.assertThat(item.path("program").path("admissionYear").asInt()).isEqualTo(2026);org.assertj.core.api.Assertions.assertThat(item.path("cutoff").asInt()).isIn(100,101);org.assertj.core.api.Assertions.assertThat(item.path("difference").asInt()).isIn(9,10);}
+        var tsa=examResults(examRequest("TSA",70).put("referenceYear",2024).put("query",query));org.assertj.core.api.Assertions.assertThat(tsa.path("total").asInt()).isEqualTo(2);for(var item:tsa.path("items"))org.assertj.core.api.Assertions.assertThat(item.path("cutoff").asInt()).isIn(60,61);
+        var absent=examResults(examRequest("HSA",110).put("referenceYear",2024));org.assertj.core.api.Assertions.assertThat(absent.path("total").asInt()).isZero();org.assertj.core.api.Assertions.assertThat(absent.path("referenceYearAvailable").asBoolean()).isFalse();
+        var filtered=examResults(examRequest("HSA",110).put("referenceYear",2025).put("query","Không-có-ngành-"+UUID.randomUUID()));org.assertj.core.api.Assertions.assertThat(filtered.path("total").asInt()).isZero();org.assertj.core.api.Assertions.assertThat(filtered.path("referenceYearAvailable").asBoolean()).isTrue();
+        var input=examRequest("HSA",110).put("referenceYear",2025).put("query",query);mvc.perform(post("/api/admissions/exam-recommendations").with(localLogin()).with(csrf()).contentType("application/json").content(input.toString())).andExpect(status().isOk());entityManager.flush();
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select (result_snapshot->>'referenceYear')::integer from recommendation_runs where user_id=? and algorithm_version='final-exam-cutoff-sort-v4' order by created_at desc limit 1",Integer.class,users.findByLocalUsername(subject).orElseThrow().id)).isEqualTo(2025);
+    }
+    @Test void finalExamHistoricalYearSortsBeforePagination()throws Exception{
+        var candidates=entityManager.createQuery("select p from ProgramEntity p where p.published=true and p.admissionYear=2026 and p.schoolId in (select s.id from SchoolEntity s where s.active=true)",ProgramEntity.class).setMaxResults(19).getResultList();String query="QA-PAGE-YEAR-"+UUID.randomUUID();int i=0;
+        for(var p:candidates){p.major=query+" "+i;var d=(com.fasterxml.jackson.databind.node.ObjectNode)p.admissionDetails.deepCopy();if(!d.path("workbook").isObject())d.putObject("workbook");var w=(com.fasterxml.jackson.databind.node.ObjectNode)d.path("workbook");w.put("catalogImportVersion","STEM_COMPASS_CATALOG_V2");if(!w.path("cutoffs").isArray())w.putArray("cutoffs");((com.fasterxml.jackson.databind.node.ArrayNode)w.path("cutoffs")).addObject().put("method","HSA").put("year",2025).put("scale",150).put("score",90+i).put("status","AVAILABLE");p.admissionDetails=d;i++;}entityManager.flush();
+        for(String sort:List.of("ABOVE","BELOW","NEAR")){var input=examRequest("HSA",100).put("referenceYear",2025).put("query",query).put("band",sort);var first=examResults(input);var second=examResults(input.deepCopy().put("offset",15));org.assertj.core.api.Assertions.assertThat(first.path("total").asInt()).isEqualTo(19);org.assertj.core.api.Assertions.assertThat(first.path("items").size()).isEqualTo(15);org.assertj.core.api.Assertions.assertThat(second.path("items").size()).isEqualTo(4);Set<String> ids=new HashSet<>();List<java.math.BigDecimal> order=new ArrayList<>();for(var page:List.of(first,second))for(var item:page.path("items")){org.assertj.core.api.Assertions.assertThat(ids.add(item.path("program").path("id").asText())).isTrue();order.add(sort.equals("NEAR")?item.path("difference").decimalValue().abs():item.path("cutoff").decimalValue());}org.assertj.core.api.Assertions.assertThat(order).isSortedAccordingTo(sort.equals("ABOVE")?Comparator.reverseOrder():Comparator.naturalOrder());}
     }
     @Test void workbookTagsExactlyMatchReferenceAssignments()throws Exception {
         JsonNode source;try(var in=new org.springframework.core.io.ClassPathResource("seed/workbook-tags-v1.json").getInputStream()){source=mapper.readTree(in);}

@@ -203,3 +203,12 @@ Phần này độc lập với quản lý logic chấm quiz. Nếu mở rộng q
 Giữ hai loại Holland/Đa trí tuệ hiện có, thêm chính sách chấm gắn chặt với từng phiên bản bộ câu hỏi. Admin có thể chọn thang trả lời, điểm từng đáp án, trọng số câu, câu đảo chiều, nhóm nhận điểm, cách chuẩn hóa và số nhóm nổi bật. Chỉ cho xuất bản nếu mọi nhóm có câu hợp lệ, trọng số không âm, mẫu số chuẩn hóa dương và các ca thử đạt.
 
 Luồng vẫn là **tạo nháp → sửa câu và quy tắc → chạy thử đáp án → xem bảng điểm theo nhóm → xuất bản**. Bài làm đã nộp giữ nguyên phiên bản câu hỏi, chính sách và snapshot kết quả; đổi công thức không chấm lại lịch sử tự động. Hệ thống hướng nghiệp dùng điểm đã chuẩn hóa theo schema chung; nếu admin tạo loại quiz mới có nhóm khác RIASEC thì không tự dùng kết quả đó để tính tương đồng Holland. Cần khai báo cách gợi ý ngành tương ứng hoặc để kết quả chỉ dùng cho khám phá bản thân.
+
+
+## Chọn năm đối chiếu HSA/TSA — 01/11/2026 local
+
+- Tra điểm HSA và TSA có bộ chọn **Năm điểm chuẩn đối chiếu**: 2026, 2025, 2024, mặc định 2026. Đổi năm giữ điểm đã nhập và các tùy chọn, xóa kết quả/phân trang cũ, hủy yêu cầu cũ rồi tra lại theo năm mới.
+- Giống THPT, dùng danh mục chương trình công khai năm mới nhất; năm đối chiếu chỉ chọn mốc điểm, không ép chương trình hiện hành thành năm 2024/2025. Mốc phải đúng phương thức/năm/thang, số hợp lệ và AVAILABLE; thiếu hoặc trùng mốc thì không dùng. Không mượn 2026, không trung bình hoặc thay điểm thiếu bằng 0.
+- API thêm `referenceYearAvailable`, kiểm tra trong các chương trình hiện hành đang công khai trước khi lọc tên ngành/trường. Năm chưa có dữ liệu hiển thị rõ “Chưa có điểm chuẩn HSA/TSA năm … để đối chiếu”; năm có dữ liệu nhưng bộ lọc không khớp vẫn hướng dẫn đổi bộ lọc.
+- Giữ HSA thang 150, TSA thang 100; không cộng ưu tiên/thưởng hay thay cách sắp xếp, Holland, quyền sở hữu bài làm. Mốc đúng năm bổ sung bằng Excel v2 được tra trực tiếp; không cần tạo chương trình cũ để lưu mốc lịch sử.
+- Snapshot mới dùng `final-exam-cutoff-sort-v4`, lưu đúng năm yêu cầu/kết quả; không sửa snapshot cũ. Không thay schema/dữ liệu trong lượt này. Dữ liệu thực đã kiểm tra hiện chỉ có mốc 2026 (430 HSA/426 TSA); 2024/2025 chờ người dùng bổ sung.
