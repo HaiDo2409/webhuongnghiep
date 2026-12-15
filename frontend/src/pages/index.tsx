@@ -1,208 +1,47 @@
+import { useAuth } from '@/contexts/AuthContext';
+import { activeResult, guidance } from '@/services/guidance';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ROUTES } from '@/lib/routes';
-import { Button } from '@/components/ui/button';
-import {
-  Brain, Search, Newspaper, Map,
-  ArrowRight, Sparkles, GraduationCap, Star,
-  ChevronDown,
-} from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Atom, BookOpen, Compass, Cpu, Fingerprint, GraduationCap, Network, ScanLine, Sparkles } from 'lucide-react';
+import { stemGroups, type StemGroup } from '@/features/careers/data';
+import { careersApi, type CareerRecord } from '@/services/careers';
 
-const FEATURES = [
-  {
-    id: 'trac-nghiem',
-    icon: <Brain className="h-7 w-7" />,
-    color: 'from-[#7c3aed] to-[#a855f7]',
-    glow: 'group-hover:shadow-purple-500/25',
-    title: 'Trắc nghiệm Nghề nghiệp',
-    subtitle: 'Holland RIASEC',
-    desc: '24 câu hỏi · Biểu đồ mạng nhện 6 nhóm · Gợi ý nghề STEM từ O*NET',
-    cta: 'Làm Trắc nghiệm',
-    to: ROUTES.TRAC_NGHIEM,
-  },
-  {
-    id: 'xet-tuyen',
-    icon: <Search className="h-7 w-7" />,
-    color: 'from-[#0ea5e9] to-[#00e5ff]',
-    glow: 'group-hover:shadow-cyan-500/25',
-    title: 'Tra cứu Xét tuyển',
-    subtitle: 'PT1 · PT2 · PT3 · PT4',
-    desc: 'Nhập điểm → Dự báo điểm chuẩn 3 năm → Phân loại cơ hội 🔴🟡🟢',
-    cta: 'Tra cứu ngay',
-    to: ROUTES.XET_TUYEN,
-  },
-  {
-    id: 'ban-tin',
-    icon: <Newspaper className="h-7 w-7" />,
-    color: 'from-[#059669] to-[#10b981]',
-    glow: 'group-hover:shadow-emerald-500/25',
-    title: 'Bản tin Hướng nghiệp',
-    subtitle: 'Cập nhật liên tục',
-    desc: 'Video Fanpage · Bài viết tuyển sinh · Thông tin học bổng & nghề nghiệp',
-    cta: 'Đọc Bản tin',
-    to: ROUTES.BAN_TIN,
-  },
-  {
-    id: 'ky-nang',
-    icon: <Map className="h-7 w-7" />,
-    color: 'from-[#d97706] to-[#f59e0b]',
-    glow: 'group-hover:shadow-amber-500/25',
-    title: 'Bản đồ Kỹ năng',
-    subtitle: 'Lộ trình STEM',
-    desc: 'Kỹ năng theo ngành · Khóa học Coursera/edX · Cổng thông tin chính thức',
-    cta: 'Khám phá',
-    to: ROUTES.KY_NANG,
-  },
+const resources = [
+  { label: 'TUYỂN SINH', title: 'Thông tin chính thức, lựa chọn có cơ sở.', text: 'Theo dõi thông báo và hướng dẫn tại Cổng thông tin tuyển sinh của Bộ GD&ĐT.', link: 'https://tuyensinh.moet.gov.vn', source: 'Cổng tuyển sinh Bộ GD&ĐT', Icon: GraduationCap },
+  { label: 'LỘ TRÌNH KỸ NĂNG', title: 'Một kỹ năng nhỏ. Nhiều cánh cửa mới.', text: 'Tìm tài nguyên học lập trình, kỹ thuật, toán học và ngoại ngữ theo từng bước.', link: '/ky-nang', source: 'Khám phá lộ trình', Icon: BookOpen },
 ];
-
-const STATS = [
-  { value: '24', label: 'Câu hỏi Holland', icon: '🧠' },
-  { value: '60+', label: 'Nghề nghiệp STEM', icon: '💼' },
-  { value: '50+', label: 'Ngành xét tuyển', icon: '🎓' },
-  { value: '4', label: 'Phương thức PT', icon: '📊' },
-];
-
 export function LandingPage() {
-  return (
-    <div className="bg-gradient-to-br from-[#001a3a] via-[#002d6b] to-[#001a3a] min-h-screen">
-
-      {/* ── Hero ─────────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden pt-24 pb-20 md:pt-36 md:pb-28 flex items-center justify-center text-center px-4">
-        {/* Animated blobs */}
-        <div className="absolute top-1/2 left-1/4 w-96 h-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#00e5ff]/8 blur-[120px] pointer-events-none animate-pulse" />
-        <div className="absolute top-1/3 right-1/4 w-80 h-80 translate-x-1/2 -translate-y-1/2 rounded-full bg-purple-500/8 blur-[100px] pointer-events-none animate-pulse" style={{ animationDelay: '1s' }} />
-
-        <div className="relative z-10 max-w-4xl mx-auto space-y-7">
-          {/* School badge */}
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-full px-5 py-2 text-[#00e5ff] text-sm font-medium">
-            <GraduationCap className="h-4 w-4" />
-            THPT Chuyên Biên Hòa – Hà Nam
-          </div>
-
-          <h1 className="text-5xl md:text-7xl font-bold text-white leading-[1.1] tracking-tight">
-            Bản đồ{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00e5ff] via-[#7c3aed] to-[#a855f7]">
-              Hướng Nghiệp
-            </span>
-          </h1>
-
-          <p className="text-xl md:text-2xl text-white/60 leading-relaxed max-w-2xl mx-auto">
-            Hiểu mình trước, chọn ngành sau.
-            <br />
-            <span className="text-white/40 text-lg">Làm trắc nghiệm Holland để bắt nhịp ngành nghề tương lai.</span>
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Button
-              asChild
-              size="lg"
-              className="rounded-full h-14 px-10 text-base font-semibold bg-gradient-to-r from-[#00e5ff] to-[#7c3aed] text-white border-0 hover:opacity-90 shadow-xl shadow-cyan-500/20 transition-all"
-            >
-              <Link to={ROUTES.TRAC_NGHIEM}>
-                <Sparkles className="mr-2 h-5 w-5" />
-                Làm Trắc nghiệm
-              </Link>
-            </Button>
-            <Button
-              asChild
-              size="lg"
-              className="rounded-full h-14 px-10 text-base font-semibold bg-gradient-to-r from-[#00e5ff] to-[#7c3aed] text-white border-0 hover:opacity-90 shadow-xl shadow-cyan-500/20 transition-all"
-            >
-              <Link to={ROUTES.XET_TUYEN}>
-                Tra cứu Xét tuyển <ArrowRight className="ml-2 h-5 w-5" />
-              </Link>
-            </Button>
-          </div>
-
-          {/* Scroll cue */}
-          <div className="pt-8 flex justify-center">
-            <ChevronDown className="h-6 w-6 text-white/30 animate-bounce" />
-          </div>
-        </div>
-      </section>
-
-      {/* ── Stats bar ────────────────────────────────────────────────────────── */}
-      <section className="border-y border-white/10 bg-white/[0.03] backdrop-blur-sm py-6 px-4">
-        <div className="max-w-4xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6">
-          {STATS.map(({ value, label, icon }) => (
-            <div key={label} className="text-center space-y-1">
-              <span className="text-3xl">{icon}</span>
-              <p className="text-3xl font-bold text-white">{value}</p>
-              <p className="text-white/50 text-sm">{label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── Feature cards ─────────────────────────────────────────────────────── */}
-      <section id="features" className="py-20 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-3">4 Công cụ Hướng nghiệp</h2>
-            <p className="text-white/50 text-lg">Được thiết kế riêng cho học sinh THPT Chuyên Biên Hòa – Hà Nam</p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-6">
-            {FEATURES.map((feature) => (
-              <Link
-                key={feature.id}
-                to={feature.to}
-                className={`group relative bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/25 rounded-2xl p-7 transition-all duration-300 hover:shadow-2xl ${feature.glow} overflow-hidden`}
-              >
-                {/* Gradient glow bg */}
-                <div className={`absolute inset-0 bg-gradient-to-br ${feature.color} opacity-0 group-hover:opacity-5 transition-opacity duration-300 rounded-2xl`} />
-
-                <div className="relative z-10 space-y-4">
-                  {/* Icon */}
-                  <div className={`inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br ${feature.color} shadow-lg`}>
-                    <span className="text-white">{feature.icon}</span>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="text-white font-bold text-xl">{feature.title}</h3>
-                    </div>
-                    <span className="inline-block text-xs font-medium text-white/40 bg-white/10 px-2 py-0.5 rounded-full mb-3">
-                      {feature.subtitle}
-                    </span>
-                    <p className="text-white/60 leading-relaxed">{feature.desc}</p>
-                  </div>
-
-                  <div className="flex items-center gap-2 text-[#00e5ff] font-medium text-sm group-hover:gap-3 transition-all">
-                    {feature.cta} <ArrowRight className="h-4 w-4" />
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── CTA bottom ────────────────────────────────────────────────────────── */}
-      <section className="py-16 px-4 border-t border-white/10">
-        <div className="max-w-2xl mx-auto text-center space-y-6">
-          <div className="flex justify-center gap-1">
-            {[...Array(5)].map((_, i) => (
-              <Star key={i} className="h-5 w-5 text-yellow-400 fill-yellow-400" />
-            ))}
-          </div>
-          <h2 className="text-3xl font-bold text-white">
-            Bắt đầu hành trình của bạn ngay hôm nay
-          </h2>
-          <p className="text-white/50">
-            Trắc nghiệm miễn phí · Không cần đăng nhập · Kết quả ngay lập tức
-          </p>
-          <Button
-            asChild
-            size="lg"
-            className="rounded-full h-14 px-10 text-base font-semibold bg-gradient-to-r from-[#00e5ff] to-[#7c3aed] text-white border-0 hover:opacity-90 shadow-xl"
-          >
-            <Link to={ROUTES.TRAC_NGHIEM}>
-              <Sparkles className="mr-2 h-5 w-5" />
-              Khám phá Mã Holland của bạn
-            </Link>
-          </Button>
-        </div>
-      </section>
-    </div>
-  );
+  const auth=useAuth();
+  const [personalized,setPersonalized]=useState(false);
+  const [active, setActive] = useState<StemGroup>('T');
+  const [featured,setFeatured]=useState<CareerRecord[]>([]);
+  const [careerCount,setCareerCount]=useState<number|null>(null);
+  useEffect(()=>{let live=true;async function loadCount(){setCareerCount(null);await careersApi.search({stem:active,size:1,page:0}).then(result=>{if(live)setCareerCount(result.total);}).catch(()=>{if(live)setCareerCount(null);});}void loadCount();return()=>{live=false;};},[active]);
+  useEffect(()=>{let live=true;
+    async function general(){
+      const topics=[{q:'bán dẫn',preferred:'onet-17-2072.00'},{q:'trí tuệ nhân tạo',preferred:'onet-15-1221.00'},{q:'an ninh mạng',preferred:'onet-15-1299.05'}];
+      const results=await Promise.allSettled(topics.map(t=>careersApi.search({q:t.q,stem:'STEM',size:20,page:0})));
+      const unique=new Map<string,CareerRecord>();results.forEach((r,index)=>{if(r.status==='fulfilled'){const career=r.value.items.find(c=>c.id===topics[index].preferred)??r.value.items[0];if(career)unique.set(career.id,career);}});
+      if(live){setFeatured([...unique.values()].slice(0,3));setPersonalized(false);}
+    }
+    async function load(){
+      setFeatured([]);setPersonalized(false);
+      let quiz=activeResult();
+      if(!quiz&&auth?.isAuthenticated){try{quiz=(await guidance.history()).find(r=>r.type==='HOLLAND')?.id??null;}catch{/* Keep the public career suggestions when personalization is unavailable. */}}
+      if(quiz){try{const result=await careersApi.search({quizResultId:quiz,stem:'STEM',size:3,page:0});if(live&&result.items.some(c=>c.fit.score!==null)){setFeatured(result.items);setPersonalized(true);return;}}catch{/* Keep the public career suggestions when personalization is unavailable. */}}
+      await general();
+    }
+    void load();return()=>{live=false;};
+  },[auth?.isAuthenticated]);
+  const selected = stemGroups.find(item => item.id === active)!;
+  return <main className="compass-home page-enter">
+    <section className="stem-hero"><div className="stem-hero-copy"><p className="eyebrow"><span className="status-dot" />LA BÀN HƯỚNG NGHIỆP CHO THẾ HỆ MỚI</p><h1>Tìm ngành <span>STEM</span><br />hợp với chính bạn.</h1><p>Hiểu thế mạnh. Khám phá nghề nghiệp. Kết nối sở thích với những lựa chọn học tập của mình.</p><div className="hero-actions"><Link className="action-primary" to="/trac-nghiem">Khám phá bản thân<ArrowRight size={18} /></Link><Link className="hero-secondary" to="/xet-tuyen">Tra cứu điểm<ArrowUpRight size={17} /></Link></div><div className="hero-smallprint"><Fingerprint size={17} /><span>Hành trình của bạn, theo cách của bạn.</span></div></div>
+      <div className="stem-map-panel"><div className="map-kicker"><span><Network size={14} />BẢN ĐỒ THẾ GIỚI STEM</span><span>TƯƠNG TÁC ĐỂ KHÁM PHÁ</span></div><div className="stem-map" role="group" aria-label="Khám phá bốn nhóm STEM"><svg viewBox="0 0 600 330" aria-hidden="true"><circle cx="300" cy="165" r="125" /><circle cx="300" cy="165" r="82" /><path d="M300 165L125 75M300 165L475 75M300 165L125 255M300 165L475 255" /></svg><span className="stem-map-center"><Compass size={24} />STEM</span>{stemGroups.map(item => <button key={item.id} className={`stem-node stem-node-${item.id} ${active === item.id ? 'selected' : ''}`} aria-pressed={active === item.id} onClick={() => setActive(item.id)}><strong>{item.id}</strong><span>{item.name}</span></button>)}</div><div className="stem-map-detail" key={active}><p className="eyebrow">{selected.subtitle}</p><h2>{selected.id} <span>·</span> {selected.name}</h2><p>{selected.description}</p><div className="map-tags">{selected.tags.map(item => <span key={item}>{item}</span>)}</div><Link className="map-link" to={`/nganh-nghe?nhom=${active}`}>Khám phá {careerCount === null ? "các" : careerCount} nghề thuộc nhóm {selected.name}<ArrowRight size={17} /></Link></div></div>
+    </section>
+    <section className="compass-steps page-width"><div className="compass-step"><span>01</span><Fingerprint /><div><h2>Hiểu mình</h2><p>Sở thích là điểm khởi đầu.</p></div></div><div className="compass-step"><span>02</span><Atom /><div><h2>Hiểu nghề</h2><p>Tìm điều bạn muốn theo đuổi.</p></div></div><div className="compass-step"><span>03</span><ScanLine /><div><h2>Chọn đường</h2><p>Từ điểm số đến hướng đi.</p></div></div></section>
+    <section className="page-width parent-home-card"><div><p className="eyebrow">DÀNH CHO CHA MẸ</p><h2>Đồng hành, để con tự tin chọn đường.</h2><p>Cùng con đọc kết quả khám phá, tìm hiểu tuyển sinh và chuẩn bị từng bước cho năm lớp 12.</p></div><Link className="action-primary" to="/cha-me">Cha mẹ đồng hành<ArrowRight size={18}/></Link></section>
+    <section className="page-width home-discovery"><div className="section-heading"><div><p className="eyebrow"><Sparkles size={14} />ĐI THEO SỰ TÒ MÒ</p><h2>{personalized?'Gợi ý theo sở thích Holland.':'Nghề nổi bật để khám phá.'}</h2></div><Link className="text-link" to="/nganh-nghe">Khám phá tất cả<ArrowUpRight size={16} /></Link></div><div className="discovery-grid">{featured.map((item,index) => <Link className="discovery-card" key={item.id} to="/nganh-nghe"><div className={`discovery-art discovery-art-${index}`} aria-hidden="true">{index === 0 ? <Cpu /> : index === 1 ? <Atom /> : <Network />}<span>STEM</span></div><div className="discovery-card-copy"><p className="eyebrow">{personalized?'THEO KẾT QUẢ HOLLAND':'GÓC KHÁM PHÁ NGHỀ'}</p><h3>{item.nameVi}</h3><p>{item.description}</p>{personalized&&item.fit.score!==null&&<p>Tương đồng sở thích: {item.fit.score.toLocaleString('vi-VN')}/100</p>}<span className="card-link">Tìm hiểu nghề<ArrowUpRight size={17} /></span></div></Link>)}</div></section>
+    <section className="page-width home-resources"><div className="section-heading"><div><p className="eyebrow">THÔNG TIN & CẢM HỨNG</p><h2>Chuẩn bị cho bước tiếp theo.</h2></div><Link className="text-link" to="/ban-tin">Xem góc cảm hứng<ArrowUpRight size={16} /></Link></div><div className="resource-grid">{resources.map(item => <article className="resource-card" key={item.label}><item.Icon size={30} strokeWidth={1.4} /><div><p className="eyebrow">{item.label}</p><h3>{item.title}</h3><p>{item.text}</p>{item.link.startsWith('/') ? <Link className="text-link" to={item.link}>{item.source}<ArrowUpRight size={16} /></Link> : <a className="text-link" href={item.link} target="_blank" rel="noopener noreferrer">{item.source}<ArrowUpRight size={16} /></a>}</div></article>)}</div></section>
+    <section className="page-width compass-cta"><div><p className="eyebrow">MỘT CHÚT THỜI GIAN CHO CHÍNH MÌNH</p><h2>Chưa cần có mọi câu trả lời.<br />Chỉ cần bắt đầu.</h2></div><Link className="action-primary" to="/trac-nghiem">Mình cùng khám phá<ArrowRight size={18} /></Link></section>
+  </main>;
 }

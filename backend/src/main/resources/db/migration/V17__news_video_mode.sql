@@ -1,0 +1,1 @@
+ALTER TABLE news_posts ADD COLUMN video_mode VARCHAR(10) NOT NULL DEFAULT 'EMBED' CHECK (video_mode IN ('EMBED','LINK'));

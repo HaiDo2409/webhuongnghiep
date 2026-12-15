@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { toast } from 'sonner';
 import { ROUTES } from './routes';
+import { useBackend } from './runtime';
 
 /**
  * Axios instance dùng chung cho toàn app.
@@ -19,6 +20,15 @@ const api = axios.create({
   xsrfHeaderName: 'X-XSRF-TOKEN',
 });
 
+// Refresh before each mutation: login/logout rotates the server's session CSRF token.
+api.interceptors.request.use(async (config) => {
+  if (useBackend && !['get', 'head', 'options'].includes(config.method ?? 'get')) {
+    const { data } = await axios.get<{ token: string; headerName: string }>('/api/auth/csrf', { withCredentials: true });
+    config.headers.set(data.headerName, data.token);
+  }
+  return config;
+});
+
 // ── Response Interceptor ─────────────────────────────────────
 api.interceptors.response.use(
   (response) => response,
@@ -35,7 +45,7 @@ api.interceptors.response.use(
       case 401:
         // Chưa đăng nhập → redirect về login
         // (chỉ redirect nếu không phải đang ở trang login)
-        if (!window.location.pathname.startsWith(ROUTES.LOGIN)) {
+        if (!window.location.pathname.startsWith(ROUTES.LOGIN) && !error.config?.url?.startsWith('/api/auth/')) {
           const redirectUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
           window.location.href = `${ROUTES.LOGIN}?redirect=${encodeURIComponent(redirectUrl)}`;
         }

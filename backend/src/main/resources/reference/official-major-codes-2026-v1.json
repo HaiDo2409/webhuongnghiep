@@ -1,0 +1,2655 @@
+{
+  "version": "official-major-codes-2026-v1",
+  "sourceName": "Danh mục ngành đào tạo theo Thông tư 09/2022/TT-BGDĐT",
+  "sourceUrl": "https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2022/6/37383/40906-1-2022485-48609-2022-tt-bgddt.pdf",
+  "sourceYear": 2022,
+  "retrievedAt": "2026-10-22",
+  "applicableFrom": 2022,
+  "applicableThrough": 2026,
+  "sha256": "756348af4c86cd0f3368c3af6a821e1c9aa2bd9a88d24699b4f7d6cf9d7a88fb",
+  "majors": [
+    {
+      "code": "7140101",
+      "name": "Giáo dục học",
+      "page": 9,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140103",
+      "name": "Công nghệ giáo dục",
+      "page": 9,
+      "notes": [
+        "Có hiệu lực áp dụng từ ngày 22/7/2022",
+        "Bổ sung ngành mới"
+      ],
+      "active": true
+    },
+    {
+      "code": "7140114",
+      "name": "Quản lý giáo dục",
+      "page": 9,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140201",
+      "name": "Giáo dục Mầm non",
+      "page": 9,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140202",
+      "name": "Giáo dục Tiểu học",
+      "page": 9,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140203",
+      "name": "Giáo dục Đặc biệt",
+      "page": 9,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140204",
+      "name": "Giáo dục Công dân",
+      "page": 9,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140205",
+      "name": "Giáo dục Chính trị",
+      "page": 9,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140206",
+      "name": "Giáo dục Thể chất",
+      "page": 9,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140207",
+      "name": "Huấn luyện thể thao",
+      "page": 10,
+      "notes": [
+        "Có hiệu lực áp dụng từ ngày 22/7/2022",
+        "Chuyển đến nhóm ngành 78103"
+      ],
+      "active": false
+    },
+    {
+      "code": "7140208",
+      "name": "Giáo dục Quốc phòng - An ninh",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140209",
+      "name": "Sư phạm Toán học",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140210",
+      "name": "Sư phạm Tin học",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140211",
+      "name": "Sư phạm Vật lý",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140212",
+      "name": "Sư phạm Hóa học",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140213",
+      "name": "Sư phạm Sinh học",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140214",
+      "name": "Sư phạm Kỹ thuật công nghiệp",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140215",
+      "name": "Sư phạm Kỹ thuật nông nghiệp",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140217",
+      "name": "Sư phạm Ngữ văn",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140218",
+      "name": "Sư phạm Lịch sử",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140219",
+      "name": "Sư phạm Địa lý",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140221",
+      "name": "Sư phạm Âm nhạc",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140222",
+      "name": "Sư phạm Mỹ thuật",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140223",
+      "name": "Sư phạm Tiếng Bana",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140224",
+      "name": "Sư phạm Tiếng Êđê",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140225",
+      "name": "Sư phạm Tiếng Jrai",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140226",
+      "name": "Sư phạm Tiếng Khmer",
+      "page": 10,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140227",
+      "name": "Sư phạm Tiếng H'mong",
+      "page": 11,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140228",
+      "name": "Sư phạm Tiếng Chăm",
+      "page": 11,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140229",
+      "name": "Sư phạm Tiếng M'nông",
+      "page": 11,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140230",
+      "name": "Sư phạm Tiếng Xêđăng",
+      "page": 11,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140231",
+      "name": "Sư phạm Tiếng Anh",
+      "page": 11,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140232",
+      "name": "Sư phạm Tiếng Nga",
+      "page": 11,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140233",
+      "name": "Sư phạm Tiếng Pháp",
+      "page": 11,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140234",
+      "name": "Sư phạm Tiếng Trung Quốc",
+      "page": 11,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140235",
+      "name": "Sư phạm Tiếng Đức",
+      "page": 11,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140236",
+      "name": "Sư phạm Tiếng Nhật",
+      "page": 11,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140237",
+      "name": "Sư phạm Tiếng Hàn Quốc",
+      "page": 11,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140245",
+      "name": "Sư phạm nghệ thuật",
+      "page": 11,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140246",
+      "name": "Sư phạm công nghệ",
+      "page": 11,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140247",
+      "name": "Sư phạm Khoa học tự nhiên",
+      "page": 11,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140248",
+      "name": "Giáo dục pháp luật",
+      "page": 11,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7140249",
+      "name": "Sư phạm Lịch sử - Địa lý",
+      "page": 11,
+      "notes": [
+        "Có hiệu lực áp dụng từ ngày 22/7/2022",
+        "Bổ sung ngành mới"
+      ],
+      "active": true
+    },
+    {
+      "code": "7210101",
+      "name": "Lý luận, lịch sử và phê bình mỹ thuật",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210103",
+      "name": "Hội họa",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210104",
+      "name": "Đồ họa",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210105",
+      "name": "Điêu khắc",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210107",
+      "name": "Gốm",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210110",
+      "name": "Mỹ thuật đô thị",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210201",
+      "name": "Âm nhạc học",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210203",
+      "name": "Sáng tác âm nhạc",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210204",
+      "name": "Chỉ huy âm nhạc",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210205",
+      "name": "Thanh nhạc",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210207",
+      "name": "Biểu diễn nhạc cụ phương tây",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210208",
+      "name": "Piano",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210209",
+      "name": "Nhạc Jazz",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210210",
+      "name": "Biểu diễn nhạc cụ truyền thống",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210221",
+      "name": "Lý luận, lịch sử và phê bình sân khấu",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210225",
+      "name": "Biên kịch sân khấu",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210226",
+      "name": "Diễn viên sân khấu kịch hát",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210227",
+      "name": "Đạo diễn sân khấu",
+      "page": 12,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210231",
+      "name": "Lý luận, lịch sử và phê bình điện ảnh, truyền hình",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210233",
+      "name": "Biên kịch điện ảnh, truyền hình",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210234",
+      "name": "Diễn viên kịch, điện ảnh - truyền hình",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210235",
+      "name": "Đạo diễn điện ảnh, truyền hình",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210236",
+      "name": "Quay phim",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210241",
+      "name": "Lý luận, lịch sử và phê bình múa",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210242",
+      "name": "Diễn viên múa",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210243",
+      "name": "Biên đạo múa",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210244",
+      "name": "Huấn luyện múa",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210301",
+      "name": "Nhiếp ảnh",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210302",
+      "name": "Công nghệ điện ảnh, truyền hình",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210303",
+      "name": "Thiết kế âm thanh, ánh sáng",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210402",
+      "name": "Thiết kế công nghiệp",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210403",
+      "name": "Thiết kế đồ họa",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210404",
+      "name": "Thiết kế thời trang",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7210406",
+      "name": "Thiết kế mỹ thuật sân khấu, điện ảnh",
+      "page": 13,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220101",
+      "name": "Tiếng Việt và văn hóa Việt Nam",
+      "page": 14,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220104",
+      "name": "Hán Nôm",
+      "page": 14,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220105",
+      "name": "Ngôn ngữ Jrai",
+      "page": 14,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220106",
+      "name": "Ngôn ngữ Khmer",
+      "page": 14,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220107",
+      "name": "Ngôn ngữ H'mong",
+      "page": 14,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220108",
+      "name": "Ngôn ngữ Chăm",
+      "page": 14,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220110",
+      "name": "Sáng tác văn học",
+      "page": 14,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220112",
+      "name": "Văn hóa các dân tộc thiểu số Việt Nam",
+      "page": 14,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220201",
+      "name": "Ngôn ngữ Anh",
+      "page": 14,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220202",
+      "name": "Ngôn ngữ Nga",
+      "page": 14,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220203",
+      "name": "Ngôn ngữ Pháp",
+      "page": 14,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220204",
+      "name": "Ngôn ngữ Trung Quốc",
+      "page": 14,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220205",
+      "name": "Ngôn ngữ Đức",
+      "page": 14,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220206",
+      "name": "Ngôn ngữ Tây Ban Nha",
+      "page": 14,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220207",
+      "name": "Ngôn ngữ Bồ Đào Nha",
+      "page": 15,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220208",
+      "name": "Ngôn ngữ Italia",
+      "page": 15,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220209",
+      "name": "Ngôn ngữ Nhật",
+      "page": 15,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220210",
+      "name": "Ngôn ngữ Hàn Quốc",
+      "page": 15,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7220211",
+      "name": "Ngôn ngữ Ảrập",
+      "page": 15,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7229001",
+      "name": "Triết học",
+      "page": 15,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7229008",
+      "name": "Chủ nghĩa xã hội khoa học",
+      "page": 15,
+      "notes": [
+        "Có hiệu lực áp dụng từ ngày 22/7/2022",
+        "Sửa mã ngành (mã cũ là 729008)"
+      ],
+      "active": true
+    },
+    {
+      "code": "7229009",
+      "name": "Tôn giáo học",
+      "page": 15,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7229010",
+      "name": "Lịch sử",
+      "page": 15,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7229020",
+      "name": "Ngôn ngữ học",
+      "page": 15,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7229030",
+      "name": "Văn học",
+      "page": 15,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7229040",
+      "name": "Văn hóa học",
+      "page": 15,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7229042",
+      "name": "Quản lý văn hóa",
+      "page": 15,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7229045",
+      "name": "Gia đình học",
+      "page": 15,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310101",
+      "name": "Kinh tế",
+      "page": 15,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310102",
+      "name": "Kinh tế chính trị",
+      "page": 16,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310104",
+      "name": "Kinh tế đầu tư",
+      "page": 16,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310105",
+      "name": "Kinh tế phát triển",
+      "page": 16,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310106",
+      "name": "Kinh tế quốc tế",
+      "page": 16,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310107",
+      "name": "Thống kê kinh tế",
+      "page": 16,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310108",
+      "name": "Toán kinh tế",
+      "page": 16,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310109",
+      "name": "Kinh tế số",
+      "page": 16,
+      "notes": [
+        "Có hiệu lực áp dụng từ ngày 22/7/2022",
+        "Bổ sung ngành mới"
+      ],
+      "active": true
+    },
+    {
+      "code": "7310201",
+      "name": "Chính trị học",
+      "page": 16,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310202",
+      "name": "Xây dựng Đảng và chính quyền nhà nước",
+      "page": 16,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310205",
+      "name": "Quản lý nhà nước",
+      "page": 16,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310206",
+      "name": "Quan hệ quốc tế",
+      "page": 16,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310301",
+      "name": "Xã hội học",
+      "page": 16,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310302",
+      "name": "Nhân học",
+      "page": 16,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310401",
+      "name": "Tâm lý học",
+      "page": 16,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310403",
+      "name": "Tâm lý học giáo dục",
+      "page": 16,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310501",
+      "name": "Địa lý học",
+      "page": 17,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310601",
+      "name": "Quốc tế học",
+      "page": 17,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310602",
+      "name": "Châu Á học",
+      "page": 17,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310607",
+      "name": "Thái Bình Dương học",
+      "page": 17,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310608",
+      "name": "Đông phương học",
+      "page": 17,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310612",
+      "name": "Trung Quốc học",
+      "page": 17,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310613",
+      "name": "Nhật Bản học",
+      "page": 17,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310614",
+      "name": "Hàn Quốc học",
+      "page": 17,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310620",
+      "name": "Đông Nam Á học",
+      "page": 17,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7310630",
+      "name": "Việt Nam học",
+      "page": 17,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7320101",
+      "name": "Báo chí",
+      "page": 17,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7320104",
+      "name": "Truyền thông đa phương tiện",
+      "page": 17,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7320105",
+      "name": "Truyền thông đại chúng",
+      "page": 17,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7320106",
+      "name": "Công nghệ truyền thông",
+      "page": 17,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7320107",
+      "name": "Truyền thông quốc tế",
+      "page": 17,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7320108",
+      "name": "Quan hệ công chúng",
+      "page": 18,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7320201",
+      "name": "Thông tin - Thư viện",
+      "page": 18,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7320205",
+      "name": "Quản lý thông tin",
+      "page": 18,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7320303",
+      "name": "Lưu trữ học",
+      "page": 18,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7320305",
+      "name": "Bảo tàng học",
+      "page": 18,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7320401",
+      "name": "Xuất bản",
+      "page": 18,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7320402",
+      "name": "Kinh doanh xuất bản phẩm",
+      "page": 18,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340101",
+      "name": "Quản trị kinh doanh",
+      "page": 18,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340115",
+      "name": "Marketing",
+      "page": 18,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340116",
+      "name": "Bất động sản",
+      "page": 18,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340120",
+      "name": "Kinh doanh quốc tế",
+      "page": 18,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340121",
+      "name": "Kinh doanh thương mại",
+      "page": 18,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340122",
+      "name": "Thương mại điện tử",
+      "page": 18,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340123",
+      "name": "Kinh doanh thời trang và dệt may",
+      "page": 18,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340201",
+      "name": "Tài chính - Ngân hàng",
+      "page": 19,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340204",
+      "name": "Bảo hiểm",
+      "page": 19,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340205",
+      "name": "Công nghệ tài chính",
+      "page": 19,
+      "notes": [
+        "Có hiệu lực áp dụng từ ngày 22/7/2022",
+        "Bổ sung ngành mới"
+      ],
+      "active": true
+    },
+    {
+      "code": "7340301",
+      "name": "Kế toán",
+      "page": 19,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340302",
+      "name": "Kiểm toán",
+      "page": 19,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340401",
+      "name": "Khoa học quản lý",
+      "page": 19,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340403",
+      "name": "Quản lý công",
+      "page": 19,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340404",
+      "name": "Quản trị nhân lực",
+      "page": 19,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340405",
+      "name": "Hệ thống thông tin quản lý",
+      "page": 19,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340406",
+      "name": "Quản trị văn phòng",
+      "page": 19,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340408",
+      "name": "Quan hệ lao động",
+      "page": 19,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7340409",
+      "name": "Quản lý dự án",
+      "page": 19,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7380101",
+      "name": "Luật",
+      "page": 19,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7380102",
+      "name": "Luật hiến pháp và luật hành chính",
+      "page": 20,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7380103",
+      "name": "Luật dân sự và tố tụng dân sự",
+      "page": 20,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7380104",
+      "name": "Luật hình sự và tố tụng hình sự",
+      "page": 20,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7380107",
+      "name": "Luật kinh tế",
+      "page": 20,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7380108",
+      "name": "Luật quốc tế",
+      "page": 20,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7420101",
+      "name": "Sinh học",
+      "page": 20,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7420201",
+      "name": "Công nghệ sinh học",
+      "page": 20,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7420202",
+      "name": "Kỹ thuật sinh học",
+      "page": 20,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7420203",
+      "name": "Sinh học ứng dụng",
+      "page": 20,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7440101",
+      "name": "Thiên văn học",
+      "page": 20,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7440102",
+      "name": "Vật lý học",
+      "page": 20,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7440106",
+      "name": "Vật lý nguyên tử và hạt nhân",
+      "page": 20,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7440110",
+      "name": "Cơ học",
+      "page": 20,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7440112",
+      "name": "Hóa học",
+      "page": 21,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7440122",
+      "name": "Khoa học vật liệu",
+      "page": 21,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7440201",
+      "name": "Địa chất học",
+      "page": 21,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7440212",
+      "name": "Bản đồ học",
+      "page": 21,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7440217",
+      "name": "Địa lý tự nhiên",
+      "page": 21,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7440222",
+      "name": "Khí tượng và khí hậu học",
+      "page": 21,
+      "notes": [
+        "Có hiệu lực áp dụng từ ngày 22/7/2022",
+        "Sửa mã ngành (mã cũ là 7440221)"
+      ],
+      "active": true
+    },
+    {
+      "code": "7440224",
+      "name": "Thủy văn học",
+      "page": 21,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7440228",
+      "name": "Hải dương học",
+      "page": 21,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7440301",
+      "name": "Khoa học môi trường",
+      "page": 21,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7460101",
+      "name": "Toán học",
+      "page": 21,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7460107",
+      "name": "Khoa học tính toán",
+      "page": 21,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7460108",
+      "name": "Khoa học dữ liệu",
+      "page": 21,
+      "notes": [
+        "Có hiệu lực áp dụng từ ngày 22/7/2022",
+        "Bổ sung ngành mới"
+      ],
+      "active": true
+    },
+    {
+      "code": "7460112",
+      "name": "Toán ứng dụng",
+      "page": 22,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7460115",
+      "name": "Toán cơ",
+      "page": 22,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7460117",
+      "name": "Toán tin",
+      "page": 22,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7460201",
+      "name": "Thống kê",
+      "page": 22,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7480101",
+      "name": "Khoa học máy tính",
+      "page": 22,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7480102",
+      "name": "Mạng máy tính và truyền thông dữ liệu",
+      "page": 22,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7480103",
+      "name": "Kỹ thuật phần mềm",
+      "page": 22,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7480104",
+      "name": "Hệ thống thông tin",
+      "page": 22,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7480106",
+      "name": "Kỹ thuật máy tính",
+      "page": 22,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7480107",
+      "name": "Trí tuệ nhân tạo",
+      "page": 22,
+      "notes": [
+        "Có hiệu lực áp dụng từ ngày 22/7/2022",
+        "Bổ sung ngành mới"
+      ],
+      "active": true
+    },
+    {
+      "code": "7480108",
+      "name": "Công nghệ kỹ thuật máy tính",
+      "page": 22,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7480201",
+      "name": "Công nghệ thông tin",
+      "page": 22,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7480202",
+      "name": "An toàn thông tin",
+      "page": 22,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510101",
+      "name": "Công nghệ kỹ thuật kiến trúc",
+      "page": 23,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510102",
+      "name": "Công nghệ kỹ thuật công trình xây dựng",
+      "page": 23,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510103",
+      "name": "Công nghệ kỹ thuật xây dựng",
+      "page": 23,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510104",
+      "name": "Công nghệ kỹ thuật giao thông",
+      "page": 23,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510105",
+      "name": "Công nghệ kỹ thuật vật liệu xây dựng",
+      "page": 23,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510201",
+      "name": "Công nghệ kỹ thuật cơ khí",
+      "page": 23,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510202",
+      "name": "Công nghệ chế tạo máy",
+      "page": 23,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510203",
+      "name": "Công nghệ kỹ thuật cơ điện tử",
+      "page": 23,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510205",
+      "name": "Công nghệ kỹ thuật ô tô",
+      "page": 23,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510206",
+      "name": "Công nghệ kỹ thuật nhiệt",
+      "page": 23,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510207",
+      "name": "Công nghệ kỹ thuật tàu thủy",
+      "page": 23,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510211",
+      "name": "Bảo dưỡng công nghiệp",
+      "page": 23,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510301",
+      "name": "Công nghệ kỹ thuật điện, điện tử",
+      "page": 24,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510302",
+      "name": "Công nghệ kỹ thuật điện tử - viễn thông",
+      "page": 24,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510303",
+      "name": "Công nghệ kỹ thuật điều khiển và tự động hóa",
+      "page": 24,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510401",
+      "name": "Công nghệ kỹ thuật hóa học",
+      "page": 24,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510402",
+      "name": "Công nghệ vật liệu",
+      "page": 24,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510406",
+      "name": "Công nghệ kỹ thuật môi trường",
+      "page": 24,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510407",
+      "name": "Công nghệ kỹ thuật hạt nhân",
+      "page": 24,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510601",
+      "name": "Quản lý công nghiệp",
+      "page": 24,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510604",
+      "name": "Kinh tế công nghiệp",
+      "page": 24,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510605",
+      "name": "Logistics và Quản lý chuỗi cung ứng",
+      "page": 24,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510701",
+      "name": "Công nghệ dầu khí và khai thác dầu",
+      "page": 24,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7510801",
+      "name": "Công nghệ kỹ thuật in",
+      "page": 24,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520101",
+      "name": "Cơ kỹ thuật",
+      "page": 25,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520103",
+      "name": "Kỹ thuật cơ khí",
+      "page": 25,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520114",
+      "name": "Kỹ thuật cơ điện tử",
+      "page": 25,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520115",
+      "name": "Kỹ thuật nhiệt",
+      "page": 25,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520116",
+      "name": "Kỹ thuật cơ khí động lực",
+      "page": 25,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520117",
+      "name": "Kỹ thuật công nghiệp",
+      "page": 25,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520118",
+      "name": "Kỹ thuật hệ thống công nghiệp",
+      "page": 25,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520120",
+      "name": "Kỹ thuật hàng không",
+      "page": 25,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520121",
+      "name": "Kỹ thuật không gian",
+      "page": 25,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520122",
+      "name": "Kỹ thuật tàu thủy",
+      "page": 25,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520130",
+      "name": "Kỹ thuật ô tô",
+      "page": 25,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520137",
+      "name": "Kỹ thuật in",
+      "page": 25,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520138",
+      "name": "Kỹ thuật hàng hải",
+      "page": 25,
+      "notes": [
+        "Có hiệu lực áp dụng từ ngày 22/7/2022",
+        "Bổ sung ngành mới"
+      ],
+      "active": true
+    },
+    {
+      "code": "7520201",
+      "name": "Kỹ thuật điện",
+      "page": 25,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520204",
+      "name": "Kỹ thuật rađa - dẫn đường",
+      "page": 25,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520205",
+      "name": "Kỹ thuật thủy âm",
+      "page": 25,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520206",
+      "name": "Kỹ thuật biển",
+      "page": 26,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520207",
+      "name": "Kỹ thuật điện tử - viễn thông",
+      "page": 26,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520212",
+      "name": "Kỹ thuật y sinh",
+      "page": 26,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520216",
+      "name": "Kỹ thuật điều khiển và tự động hóa",
+      "page": 26,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520301",
+      "name": "Kỹ thuật hóa học",
+      "page": 26,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520309",
+      "name": "Kỹ thuật vật liệu",
+      "page": 26,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520310",
+      "name": "Kỹ thuật vật liệu kim loại",
+      "page": 26,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520312",
+      "name": "Kỹ thuật dệt",
+      "page": 26,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520320",
+      "name": "Kỹ thuật môi trường",
+      "page": 26,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520401",
+      "name": "Vật lý kỹ thuật",
+      "page": 26,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520402",
+      "name": "Kỹ thuật hạt nhân",
+      "page": 26,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520501",
+      "name": "Kỹ thuật địa chất",
+      "page": 26,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520502",
+      "name": "Kỹ thuật địa vật lý",
+      "page": 26,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520503",
+      "name": "Kỹ thuật trắc địa - bản đồ",
+      "page": 26,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520601",
+      "name": "Kỹ thuật mỏ",
+      "page": 27,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520602",
+      "name": "Kỹ thuật thăm dò và khảo sát",
+      "page": 27,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520604",
+      "name": "Kỹ thuật dầu khí",
+      "page": 27,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7520607",
+      "name": "Kỹ thuật tuyển khoáng",
+      "page": 27,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7540101",
+      "name": "Công nghệ thực phẩm",
+      "page": 27,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7540102",
+      "name": "Kỹ thuật thực phẩm",
+      "page": 27,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7540104",
+      "name": "Công nghệ sau thu hoạch",
+      "page": 27,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7540105",
+      "name": "Công nghệ chế biến thủy sản",
+      "page": 27,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7540106",
+      "name": "Đảm bảo chất lượng và an toàn thực phẩm",
+      "page": 27,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7540202",
+      "name": "Công nghệ sợi, dệt",
+      "page": 27,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7540203",
+      "name": "Công nghệ vật liệu dệt, may",
+      "page": 27,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7540204",
+      "name": "Công nghệ dệt, may",
+      "page": 27,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7540206",
+      "name": "Công nghệ da giày",
+      "page": 27,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7549001",
+      "name": "Công nghệ chế biến lâm sản",
+      "page": 27,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580101",
+      "name": "Kiến trúc",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580102",
+      "name": "Kiến trúc cảnh quan",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580103",
+      "name": "Kiến trúc nội thất",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580104",
+      "name": "Kiến trúc đô thị",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580105",
+      "name": "Quy hoạch vùng và đô thị",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580106",
+      "name": "Quản lý đô thị và công trình",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580108",
+      "name": "Thiết kế nội thất",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580111",
+      "name": "Bảo tồn di sản kiến trúc - Đô thị",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580112",
+      "name": "Đô thị học",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580201",
+      "name": "Kỹ thuật xây dựng",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580202",
+      "name": "Kỹ thuật xây dựng công trình thủy",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580203",
+      "name": "Kỹ thuật xây dựng công trình biển",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580205",
+      "name": "Kỹ thuật xây dựng công trình giao thông",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580210",
+      "name": "Kỹ thuật cơ sở hạ tầng",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580211",
+      "name": "Địa kỹ thuật xây dựng",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580212",
+      "name": "Kỹ thuật tài nguyên nước",
+      "page": 28,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580213",
+      "name": "Kỹ thuật cấp thoát nước",
+      "page": 29,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580301",
+      "name": "Kinh tế xây dựng",
+      "page": 29,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7580302",
+      "name": "Quản lý xây dựng",
+      "page": 29,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620101",
+      "name": "Nông nghiệp",
+      "page": 29,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620102",
+      "name": "Khuyến nông",
+      "page": 29,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620103",
+      "name": "Khoa học đất",
+      "page": 29,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620105",
+      "name": "Chăn nuôi",
+      "page": 29,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620109",
+      "name": "Nông học",
+      "page": 29,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620110",
+      "name": "Khoa học cây trồng",
+      "page": 29,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620112",
+      "name": "Bảo vệ thực vật",
+      "page": 29,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620113",
+      "name": "Công nghệ rau hoa quả và cảnh quan",
+      "page": 29,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620114",
+      "name": "Kinh doanh nông nghiệp",
+      "page": 29,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620115",
+      "name": "Kinh tế nông nghiệp",
+      "page": 29,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620116",
+      "name": "Phát triển nông thôn",
+      "page": 29,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620201",
+      "name": "Lâm học",
+      "page": 29,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620202",
+      "name": "Lâm nghiệp đô thị",
+      "page": 30,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620205",
+      "name": "Lâm sinh",
+      "page": 30,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620211",
+      "name": "Quản lý tài nguyên rừng",
+      "page": 30,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620301",
+      "name": "Nuôi trồng thủy sản",
+      "page": 30,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620302",
+      "name": "Bệnh học thủy sản",
+      "page": 30,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620303",
+      "name": "Khoa học thủy sản",
+      "page": 30,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620304",
+      "name": "Khai thác thủy sản",
+      "page": 30,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7620305",
+      "name": "Quản lý thủy sản",
+      "page": 30,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7640101",
+      "name": "Thú y",
+      "page": 30,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720101",
+      "name": "Y khoa",
+      "page": 30,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720110",
+      "name": "Y học dự phòng",
+      "page": 30,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720115",
+      "name": "Y học cổ truyền",
+      "page": 30,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720201",
+      "name": "Dược học",
+      "page": 31,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720203",
+      "name": "Hóa dược",
+      "page": 31,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720301",
+      "name": "Điều dưỡng",
+      "page": 31,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720302",
+      "name": "Hộ sinh",
+      "page": 31,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720401",
+      "name": "Dinh dưỡng",
+      "page": 31,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720501",
+      "name": "Răng - Hàm - Mặt",
+      "page": 31,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720502",
+      "name": "Kỹ thuật phục hình răng",
+      "page": 31,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720601",
+      "name": "Kỹ thuật xét nghiệm y học",
+      "page": 31,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720602",
+      "name": "Kỹ thuật hình ảnh y học",
+      "page": 31,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720603",
+      "name": "Kỹ thuật Phục hồi chức năng",
+      "page": 31,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720701",
+      "name": "Y tế công cộng",
+      "page": 31,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720801",
+      "name": "Tổ chức và Quản lý y tế",
+      "page": 31,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7720802",
+      "name": "Quản lý bệnh viện",
+      "page": 31,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7729001",
+      "name": "Y sinh học thể dục thể thao",
+      "page": 32,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7760101",
+      "name": "Công tác xã hội",
+      "page": 32,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7760102",
+      "name": "Công tác thanh thiếu niên",
+      "page": 32,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7760103",
+      "name": "Hỗ trợ giáo dục người khuyết tật",
+      "page": 32,
+      "notes": [
+        "Có hiệu lực áp dụng từ ngày 22/7/2022",
+        "Sửa mã ngành (mã cũ là 8760103)"
+      ],
+      "active": true
+    },
+    {
+      "code": "7810101",
+      "name": "Du lịch",
+      "page": 32,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7810103",
+      "name": "Quản trị dịch vụ du lịch và lữ hành",
+      "page": 32,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7810201",
+      "name": "Quản trị khách sạn",
+      "page": 32,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7810202",
+      "name": "Quản trị nhà hàng và dịch vụ ăn uống",
+      "page": 32,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7810301",
+      "name": "Quản lý thể dục thể thao",
+      "page": 32,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7810302",
+      "name": "Huấn luyện thể thao",
+      "page": 33,
+      "notes": [
+        "Có hiệu lực áp dụng từ ngày 22/7/2022",
+        "Ngành chuyển đến từ nhóm ngành 71402 (mã cũ là 7140207)"
+      ],
+      "active": true
+    },
+    {
+      "code": "7810501",
+      "name": "Kinh tế gia đình",
+      "page": 33,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7840101",
+      "name": "Khai thác vận tải",
+      "page": 33,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7840102",
+      "name": "Quản lý hoạt động bay",
+      "page": 33,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7840104",
+      "name": "Kinh tế vận tải",
+      "page": 33,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7840106",
+      "name": "Khoa học hàng hải",
+      "page": 33,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7850101",
+      "name": "Quản lý tài nguyên và môi trường",
+      "page": 33,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7850102",
+      "name": "Kinh tế tài nguyên thiên nhiên",
+      "page": 33,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7850103",
+      "name": "Quản lý đất đai",
+      "page": 33,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7850201",
+      "name": "Bảo hộ lao động",
+      "page": 34,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860101",
+      "name": "Trinh sát an ninh",
+      "page": 34,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860102",
+      "name": "Trinh sát cảnh sát",
+      "page": 34,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860103",
+      "name": "Trinh sát kỹ thuật",
+      "page": 34,
+      "notes": [
+        "Có hiệu lực áp dụng từ ngày 22/7/2022",
+        "Bổ sung ngành mới"
+      ],
+      "active": true
+    },
+    {
+      "code": "7860104",
+      "name": "Điều tra hình sự",
+      "page": 34,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860107",
+      "name": "Kỹ thuật Công an nhân dân",
+      "page": 34,
+      "notes": [
+        "Có hiệu lực áp dụng từ ngày 22/7/2022",
+        "Bổ sung ngành mới"
+      ],
+      "active": true
+    },
+    {
+      "code": "7860108",
+      "name": "Kỹ thuật hình sự",
+      "page": 34,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860109",
+      "name": "Quản lý nhà nước về an ninh trật tự",
+      "page": 34,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860110",
+      "name": "Quản lý trật tự an toàn giao thông",
+      "page": 34,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860111",
+      "name": "Thi hành án hình sự và hỗ trợ tư pháp",
+      "page": 34,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860112",
+      "name": "Tham mưu, chỉ huy công an nhân dân",
+      "page": 34,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860113",
+      "name": "Phòng cháy chữa cháy và cứu nạn cứu hộ",
+      "page": 35,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860116",
+      "name": "Hậu cần công an nhân dân",
+      "page": 35,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860117",
+      "name": "Tình báo an ninh",
+      "page": 35,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860201",
+      "name": "Chỉ huy tham mưu Lục quân",
+      "page": 35,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860202",
+      "name": "Chỉ huy tham mưu Hải quân",
+      "page": 35,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860203",
+      "name": "Chỉ huy tham mưu Không quân",
+      "page": 35,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860204",
+      "name": "Chỉ huy tham mưu Phòng không",
+      "page": 35,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860205",
+      "name": "Chỉ huy tham mưu Pháo binh",
+      "page": 35,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860206",
+      "name": "Chỉ huy tham mưu Tăng - thiết giáp",
+      "page": 35,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860207",
+      "name": "Chỉ huy tham mưu Đặc công",
+      "page": 35,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860214",
+      "name": "Biên phòng",
+      "page": 35,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860217",
+      "name": "Tình báo quân sự",
+      "page": 35,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860218",
+      "name": "Hậu cần quân sự",
+      "page": 35,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860219",
+      "name": "Chỉ huy, tham mưu thông tin",
+      "page": 35,
+      "notes": [
+        "Có hiệu lực áp dụng từ ngày 22/7/2022",
+        "Sửa mã ngành (mã cũ là 7860220)"
+      ],
+      "active": true
+    },
+    {
+      "code": "7860220",
+      "name": "Chỉ huy, quản lý kỹ thuật",
+      "page": 35,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860222",
+      "name": "Quân sự cơ sở",
+      "page": 35,
+      "notes": [],
+      "active": true
+    },
+    {
+      "code": "7860226",
+      "name": "Chỉ huy kỹ thuật Phòng không",
+      "page": 35,
+      "notes": [],
+      "active": true
+    }
+  ],
+  "schoolOverrides": []
+}

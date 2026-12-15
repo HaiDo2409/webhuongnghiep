@@ -1,10 +1,11 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useSearchParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { ROUTES } from '@/lib/routes';
+import { loginRedirectTarget } from '@/lib/login-redirect';
 
 export function GuestRoute() {
   const auth = useAuth();
+  const [params] = useSearchParams();
 
   if (auth === null) {
     return (
@@ -15,7 +16,7 @@ export function GuestRoute() {
   }
 
   if (auth.isAuthenticated) {
-    return <Navigate to={ROUTES.DASHBOARD} replace />;
+    return <Navigate to={loginRedirectTarget(params.get('redirect'))} replace />;
   }
 
   return <Outlet />;

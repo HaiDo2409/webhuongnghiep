@@ -1,0 +1,12 @@
+.admin-navigation{padding:20px;background:#fff;border:1px solid #dce5f0;border-radius:22px}
+.admin-navigation-desktop{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.admin-navigation-group{min-width:0}.admin-navigation-group+ .admin-navigation-group{border-left:1px solid #e5edf5;padding-left:24px}
+.admin-navigation-group>p{font-size:10px;font-weight:650;letter-spacing:1.2px;text-transform:uppercase;color:#7a8ca3;margin:0 0 12px 10px}
+.admin-navigation-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.admin-navigation-item{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:12px;min-width:0;min-height:94px;padding:14px 12px;border:1px solid transparent;border-radius:14px;text-align:left;color:#5f738c;background:transparent;transition:background .18s,border-color .18s,color .18s;cursor:pointer}
+.admin-navigation-item>span{font-size:12px;line-height:1.5;font-weight:550;color:#314967}.admin-navigation-item:hover{background:#f3f7fc;color:#204f81}.admin-navigation-item.is-selected{background:#eaf7f4;border-color:#bfe3da;color:#087a70}.admin-navigation-item.is-selected>span{color:#096b63;font-weight:650}
+.admin-navigation-item:focus-visible,.admin-navigation-select select:focus-visible{outline:2px solid #148b83;outline-offset:3px}.admin-navigation-check{position:absolute;right:12px;top:14px;color:#087a70}
+.admin-navigation-mobile{display:none}
+@media(max-width:900px){.admin-navigation-desktop{gap:14px}.admin-navigation-group+ .admin-navigation-group{padding-left:14px}.admin-navigation{padding:14px}.admin-navigation-items{gap:2px}.admin-navigation-item{padding:12px 8px}.admin-navigation-check{right:7px}}
+@media(max-width:640px){.admin-navigation{padding:18px;border-radius:18px}.admin-navigation-desktop{display:none}.admin-navigation-mobile{display:block}.admin-navigation-mobile>label{display:block;font-size:11px;font-weight:600;color:#6b8099;margin-bottom:10px}.admin-navigation-select{position:relative;color:#087a70}.admin-navigation-select>svg{position:absolute;left:14px;top:15px;pointer-events:none}.admin-navigation-select select{display:block;width:100%;min-height:50px;padding:12px 34px 12px 44px;border:1px solid #bfe3da;border-radius:12px;background:#eaf7f4;color:#144e4c;font-size:16px;font-weight:600}.admin-navigation-mobile>p{font-size:12px;color:#72859c;margin:10px 0 0;line-height:1.6}}
+@media(prefers-reduced-motion:reduce){.admin-navigation-item{transition:none}}
